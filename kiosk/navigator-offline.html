@@ -3157,6 +3157,7 @@ foot{display:block}
   return d;
  }
  function doorLeaf(m0, m1, h, poly, col, g, out) {
+  if (T) (T.dgaps = T.dgaps || []).push([ m0, m1, g ]);
   const A = V3(m0, 0), B = V3(m1, 0), L = A.distanceTo(B);
   if (L < .4) return;
   const hd = Math.min(h - .05, 2.1), ang = Math.atan2(-(B.z - A.z), B.x - A.x), fc = cm(DARK ? 3877404 : 7031342), wd = cm(DARK ? 5914672 : 11040074);
@@ -3633,6 +3634,7 @@ foot{display:block}
   T.pal = p;
   T.pick = [];
   T.RMs = {};
+  T.dgaps = [];
   T.anim = [];
   T.signs = [];
   clear(g);
@@ -4467,7 +4469,7 @@ foot{display:block}
   const A = fullPts(sel), m2 = new THREE.MeshBasicMaterial({
    color: C3(p.sel),
    toneMapped: false
-  }), P1 = A.filter(q => (q[2] || 1) === 1).map(q => V3(q, .14)), P2 = A.filter(q => q[2] === 2).map(q => V3(q, .14));
+  }), has2 = A.some(q => q[2] === 2), P1 = fixPath(A.filter(q => (q[2] || 1) === 1).map(q => V3(q, .14)), 1, has2 ? [ -1 ] : []), P2 = fixPath(A.filter(q => q[2] === 2).map(q => V3(q, .14)), 2, [ 0 ]);
   const tube = (pts, grp, r) => {
    let L = 0;
    for (let i = 0; i < pts.length - 1; i++) {
@@ -4530,7 +4532,8 @@ foot{display:block}
    let B = A1.slice(0, -1);
    const lst = B[B.length - 1];
    if (lst && ((Math.abs(lst[0] - 972) < 2 || Math.abs(lst[0] - 1092) < 2) && Math.abs(lst[1] - 932) < 2)) B = B.slice(0, -1);
-   T.path = smoothPath([ ...B.map(q => V3(q, .14)), ...G[0].map(q => V3(q, .14)), ...G[1].map(q => V3(q, .14 + q[2])), ...A.filter(q => q[2] === 2).slice(1).map(q => V3(q, .14 + 3.15)) ]);
+   const g1 = G[1].map(q => V3(q, .14 + q[2])), top = g1.pop();
+   T.path = smoothPath([ ...fixPath([ ...B.map(q => V3(q, .14)), ...G[0].map(q => V3(q, .14)) ], 1, [ -1 ]), ...g1, ...fixPath([ top, ...A.filter(q => q[2] === 2).slice(1).map(q => V3(q, .14 + 3.15)) ], 2, [ 0 ]) ]);
    T.len = plen(T.path);
    for (const g of [ T.rt, T.rt2 ]) for (const m of [ ...g.children ]) if (m.userData.tube) g.remove(m);
    tube(T.path.filter(v => v.y < .5), T.rt, .07);
@@ -4552,20 +4555,295 @@ foot{display:block}
    T.walk.cam = null;
   }
  }
+ const NAV = {
+  r: .2,
+  cs: .1
+ };
+ function hull2(P) {
+  P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of P) {
+   while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+   lo.push(p);
+  }
+  for (let i = P.length - 1; i >= 0; i--) {
+   const p = P[i];
+   while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+   up.push(p);
+  }
+  up.pop();
+  lo.pop();
+  return lo.concat(up);
+ }
+ function navGrid(f) {
+  T.ngrid = T.ngrid || {};
+  if (T.ngrid[f]) return T.ngrid[f];
+  const grp = f === 2 ? T.EX && T.EX.children[0] : T.IN;
+  if (!grp || !grp.children.length) return null;
+  grp.updateMatrixWorld(true);
+  const inv = (new THREE.Matrix4).copy(grp.matrixWorld).invert();
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  (f === 2 ? FLOORS2 : FLOORS).forEach(P => P.forEach(q => {
+   const x = (q[0] - CX) / S, z = (q[1] - CY) / S;
+   x0 = Math.min(x0, x);
+   x1 = Math.max(x1, x);
+   z0 = Math.min(z0, z);
+   z1 = Math.max(z1, z);
+  }));
+  x0 -= 8;
+  z0 -= 8;
+  x1 += 8;
+  z1 += 8;
+  const cs = NAV.cs, r = NAV.r, nx = Math.ceil((x1 - x0) / cs), nz = Math.ceil((z1 - z0) / cs), G = new Uint8Array(nx * nz);
+  const m = new THREE.Matrix4, v = new THREE.Vector3;
+  const mark = (ax, az, bx, bz, cx2, cz2) => {
+   const a0 = Math.min(ax, bx, cx2), a1 = Math.max(ax, bx, cx2), b0 = Math.min(az, bz, cz2), b1 = Math.max(az, bz, cz2);
+   const i0 = Math.max(0, Math.floor((a0 - r - x0) / cs)), i1 = Math.min(nx - 1, Math.floor((a1 + r - x0) / cs)), j0 = Math.max(0, Math.floor((b0 - r - z0) / cs)), j1 = Math.min(nz - 1, Math.floor((b1 + r - z0) / cs));
+   if (i1 < i0 || j1 < j0) return;
+   const E3 = [ [ ax, az, bx, bz ], [ bx, bz, cx2, cz2 ], [ cx2, cz2, ax, az ] ], ar = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax), r2 = r * r;
+   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * nx + i;
+    if (G[k]) continue;
+    const px = x0 + (i + .5) * cs, pz = z0 + (j + .5) * cs;
+    if (Math.abs(ar) > 1e-6) {
+     const s1 = (bx - ax) * (pz - az) - (bz - az) * (px - ax), s2 = (cx2 - bx) * (pz - bz) - (cz2 - bz) * (px - bx), s3 = (ax - cx2) * (pz - cz2) - (az - cz2) * (px - cx2);
+     if (s1 >= 0 && s2 >= 0 && s3 >= 0 || s1 <= 0 && s2 <= 0 && s3 <= 0) {
+      G[k] = 1;
+      continue;
+     }
+    }
+    for (const e of E3) {
+     const ex = e[2] - e[0], ez = e[3] - e[1], L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((px - e[0]) * ex + (pz - e[1]) * ez) / L2)), dx = e[0] + ex * t - px, dz = e[1] + ez * t - pz;
+     if (dx * dx + dz * dz < r2) {
+      G[k] = 1;
+      break;
+     }
+    }
+   }
+  };
+  grp.traverse(o => {
+   if (!o.isMesh || o.userData.tube || o.userData.keep) return;
+   const g = o.geometry;
+   if (!g || !g.attributes || !g.attributes.position) return;
+   m.multiplyMatrices(inv, o.matrixWorld);
+   const pa = g.attributes.position, n = pa.count, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+   let y0 = 1e9, y1 = -1e9;
+   for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pa, i).applyMatrix4(m);
+    X[i] = v.x;
+    Y[i] = v.y;
+    Z[i] = v.z;
+    if (v.y < y0) y0 = v.y;
+    if (v.y > y1) y1 = v.y;
+   }
+   if (y1 < .3 || y0 > 1.6) return;
+   const ix = g.index ? g.index.array : null, tc = ix ? ix.length / 3 : n / 3;
+   for (let t = 0; t < tc; t++) {
+    const a = ix ? ix[3 * t] : 3 * t, b = ix ? ix[3 * t + 1] : 3 * t + 1, c = ix ? ix[3 * t + 2] : 3 * t + 2, ya = Math.min(Y[a], Y[b], Y[c]), yb = Math.max(Y[a], Y[b], Y[c]);
+    if (yb < .3 || ya > 1.6) continue;
+    mark(X[a], Z[a], X[b], Z[b], X[c], Z[c]);
+   }
+  });
+  const isIn = o => {
+   for (let q = o; q; q = q.parent) if (q === grp) return true;
+   return false;
+  };
+  for (const [m0, m1, gg] of T.dgaps || []) {
+   if (!isIn(gg)) continue;
+   const a = V3(m0, 0), b = V3(m1, 0);
+   v.set(a.x, 0, a.z);
+   const ax = a.x, az = a.z, ux0 = b.x - a.x, uz0 = b.z - a.z, L = Math.hypot(ux0, uz0);
+   if (L < .4) continue;
+   const ux = ux0 / L, uz = uz0 / L, w = .12 + r + .35;
+   const xs = [ ax - uz * w, ax + uz * w, b.x - uz * w, b.x + uz * w ], zs = [ az + ux * w, az - ux * w, b.z + ux * w, b.z - ux * w ];
+   const i0 = Math.max(0, Math.floor((Math.min(...xs) - x0) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(...xs) - x0) / cs)), j0 = Math.max(0, Math.floor((Math.min(...zs) - z0) / cs)), j1 = Math.min(nz - 1, Math.floor((Math.max(...zs) - z0) / cs));
+   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const px = x0 + (i + .5) * cs - ax, pz = z0 + (j + .5) * cs - az, t = px * ux + pz * uz, d = Math.abs(-px * uz + pz * ux);
+    if (t > .12 && t < L - .12 && d <= w) G[j * nx + i] = 0;
+   }
+  }
+  return T.ngrid[f] = {
+   G: G,
+   nx: nx,
+   nz: nz,
+   x0: x0,
+   z0: z0,
+   cs: cs
+  };
+ }
+ function nBlk(N, x, z) {
+  const i = Math.floor((x - N.x0) / N.cs), j = Math.floor((z - N.z0) / N.cs);
+  if (i < 0 || j < 0 || i >= N.nx || j >= N.nz) return false;
+  return N.G[j * N.nx + i] === 1;
+ }
+ function nLos(N, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / (N.cs * .5)));
+  for (let k = 0; k <= n; k++) {
+   const t = k / n;
+   if (nBlk(N, a[0] + dx * t, a[1] + dz * t)) return false;
+  }
+  return true;
+ }
+ function nSnap(N, x, z) {
+  if (!nBlk(N, x, z)) return [ x, z ];
+  const ci = Math.floor((x - N.x0) / N.cs), cj = Math.floor((z - N.z0) / N.cs), R = Math.ceil(2.5 / N.cs);
+  for (let rr = 1; rr <= R; rr++) {
+   let best = null, bd = 1e9;
+   for (let j = cj - rr; j <= cj + rr; j++) for (let i = ci - rr; i <= ci + rr; i++) {
+    if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== rr || i < 0 || j < 0 || i >= N.nx || j >= N.nz || N.G[j * N.nx + i]) continue;
+    const px = N.x0 + (i + .5) * N.cs, pz = N.z0 + (j + .5) * N.cs, d = (px - x) ** 2 + (pz - z) ** 2;
+    if (d < bd) {
+     bd = d;
+     best = [ px, pz ];
+    }
+   }
+   if (best) return best;
+  }
+  return null;
+ }
+ function nAstar(N, a, b) {
+  const {G: G, nx: nx, nz: nz, cs: cs, x0: x0, z0: z0} = N, id = p => Math.floor((p[1] - z0) / cs) * nx + Math.floor((p[0] - x0) / cs);
+  let s = id(a), t = id(b);
+  if (s < 0 || t < 0 || s >= nx * nz || t >= nx * nz || G[s] || G[t]) return null;
+  const gs = new Float32Array(nx * nz).fill(Infinity), fr = new Int32Array(nx * nz).fill(-1), cl = new Uint8Array(nx * nz), ti = t % nx, tj = t / nx | 0, hh = k => {
+   const dx = Math.abs(k % nx - ti), dz = Math.abs((k / nx | 0) - tj);
+   return Math.max(dx, dz) + .4142 * Math.min(dx, dz);
+  };
+  const hk = [], hf = [];
+  const push = (k, f) => {
+   hk.push(k);
+   hf.push(f);
+   let i = hk.length - 1;
+   while (i) {
+    const p = i - 1 >> 1;
+    if (hf[p] <= hf[i]) break;
+    [hk[p], hk[i]] = [ hk[i], hk[p] ];
+    [hf[p], hf[i]] = [ hf[i], hf[p] ];
+    i = p;
+   }
+  };
+  const pop = () => {
+   const k = hk[0], lk = hk.pop(), lf = hf.pop();
+   if (hk.length) {
+    hk[0] = lk;
+    hf[0] = lf;
+    let i = 0;
+    for (;;) {
+     const l = 2 * i + 1, r2 = l + 1;
+     let m = i;
+     if (l < hk.length && hf[l] < hf[m]) m = l;
+     if (r2 < hk.length && hf[r2] < hf[m]) m = r2;
+     if (m === i) break;
+     [hk[m], hk[i]] = [ hk[i], hk[m] ];
+     [hf[m], hf[i]] = [ hf[i], hf[m] ];
+     i = m;
+    }
+   }
+   return k;
+  };
+  gs[s] = 0;
+  push(s, hh(s));
+  let it = 0;
+  const D8 = [ [ 1, 0, 1 ], [ -1, 0, 1 ], [ 0, 1, 1 ], [ 0, -1, 1 ], [ 1, 1, 1.4142 ], [ 1, -1, 1.4142 ], [ -1, 1, 1.4142 ], [ -1, -1, 1.4142 ] ];
+  while (hk.length && it++ < 4e5) {
+   const k = pop();
+   if (k === t) break;
+   if (cl[k]) continue;
+   cl[k] = 1;
+   const ki = k % nx, kj = k / nx | 0;
+   for (const [di, dj, c] of D8) {
+    const i = ki + di, j = kj + dj;
+    if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+    const q = j * nx + i;
+    if (G[q] || cl[q]) continue;
+    if (di && dj && (G[kj * nx + i] || G[j * nx + ki])) continue;
+    const ng = gs[k] + c;
+    if (ng < gs[q]) {
+     gs[q] = ng;
+     fr[q] = k;
+     push(q, ng + hh(q));
+    }
+   }
+  }
+  if (fr[t] < 0 && s !== t) return null;
+  const out = [];
+  for (let k = t; k !== s && k >= 0; k = fr[k]) out.push([ x0 + (k % nx + .5) * cs, z0 + ((k / nx | 0) + .5) * cs ]);
+  out.reverse();
+  return out;
+ }
+ function nPull(N, P) {
+  const out = [ P[0] ];
+  let i = 0;
+  while (i < P.length - 1) {
+   let j = P.length - 1;
+   while (j > i + 1 && !nLos(N, P[i], P[j])) j--;
+   out.push(P[j]);
+   i = j;
+  }
+  return out;
+ }
+ function fixPath(P, f, keep) {
+  if (!window.THREE || P.length < 2) return P;
+  let N;
+  try {
+   N = navGrid(f);
+  } catch (e) {
+   return P;
+  }
+  if (!N) return P;
+  keep = keep || [];
+  const Q = P.map((v, k) => {
+   if (keep.includes(k) || keep.includes(k - P.length)) return v.clone();
+   const s = nSnap(N, v.x, v.z);
+   return s ? new THREE.Vector3(s[0], v.y, s[1]) : v.clone();
+  });
+  const out = [ Q[0] ];
+  for (let k = 1; k < Q.length; k++) {
+   const a = out[out.length - 1], b = Q[k];
+   if (Math.hypot(a.x - b.x, a.z - b.z) < .05) {
+    if (k === Q.length - 1) out[out.length - 1] = b;
+    continue;
+   }
+   const A2 = [ a.x, a.z ], B2 = [ b.x, b.z ];
+   if (nLos(N, A2, B2)) {
+    out.push(b);
+    continue;
+   }
+   const sa = nSnap(N, a.x, a.z), sb = nSnap(N, b.x, b.z), pth = sa && sb ? nAstar(N, sa, sb) : null;
+   if (!pth) {
+    out.push(b);
+    continue;
+   }
+   const sp = nPull(N, [ A2, ...pth, B2 ]);
+   for (let i = 1; i < sp.length - 1; i++) out.push(new THREE.Vector3(sp[i][0], a.y + (b.y - a.y) * (i / (sp.length - 1)), sp[i][1]));
+   out.push(b);
+  }
+  return out;
+ }
+ function navChk(v) {
+  if (!T || !T.ngrid) return false;
+  const N = v.y < .6 ? T.ngrid[1] : v.y > 2.9 && v.y < 3.7 ? T.ngrid[2] : null;
+  return N ? nBlk(N, v.x, v.z) : false;
+ }
  function smoothPath(P) {
   if (P.length < 3) return P.map(v => v.clone());
   const out = [ P[0].clone() ];
   for (let i = 1; i < P.length - 1; i++) {
-   const a = P[i - 1], b = P[i], c = P[i + 1], l1 = a.distanceTo(b), l2 = b.distanceTo(c), r = Math.min(1.6, l1 * .45, l2 * .45);
-   if (r < .05) {
-    out.push(b.clone());
-    continue;
+   const a = P[i - 1], b = P[i], c = P[i + 1], l1 = a.distanceTo(b), l2 = b.distanceTo(c), r0 = Math.min(1.6, l1 * .45, l2 * .45);
+   let got = null;
+   for (const r of [ r0, r0 * .6, r0 * .35, r0 * .15 ]) {
+    if (r < .05) break;
+    const p0 = b.clone().lerp(a, r / l1), p2 = b.clone().lerp(c, r / l2), arr = [];
+    for (let k = 0; k <= 8; k++) {
+     const t = k / 8, u = 1 - t;
+     arr.push(new THREE.Vector3(u * u * p0.x + 2 * u * t * b.x + t * t * p2.x, u * u * p0.y + 2 * u * t * b.y + t * t * p2.y, u * u * p0.z + 2 * u * t * b.z + t * t * p2.z));
+    }
+    if (!arr.some(navChk)) {
+     got = arr;
+     break;
+    }
    }
-   const p0 = b.clone().lerp(a, r / l1), p2 = b.clone().lerp(c, r / l2);
-   for (let k = 0; k <= 8; k++) {
-    const t = k / 8, u = 1 - t;
-    out.push(new THREE.Vector3(u * u * p0.x + 2 * u * t * b.x + t * t * p2.x, u * u * p0.y + 2 * u * t * b.y + t * t * p2.y, u * u * p0.z + 2 * u * t * b.z + t * t * p2.z));
-   }
+   if (got) out.push(...got); else out.push(b.clone());
   }
   out.push(P[P.length - 1].clone());
   return out;
