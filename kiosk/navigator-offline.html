@@ -4477,7 +4477,12 @@ foot{display:block}
   const A = fullPts(sel), m2 = new THREE.MeshBasicMaterial({
    color: C3(p.sel),
    toneMapped: false
-  }), has2 = A.some(q => q[2] === 2), P1 = fixPath(A.filter(q => (q[2] || 1) === 1).map(q => V3(q, .14)), 1, has2 ? [ -1 ] : []), P2 = fixPath(A.filter(q => q[2] === 2).map(q => V3(q, .14)), 2, [ 0 ]);
+  }), has2 = A.some(q => q[2] === 2), P1 = fixPath(A.filter(q => (q[2] || 1) === 1).map(q => V3(q, .14)), 1, has2 ? [ -1 ] : []), P2 = fixPath((() => {
+   const B2 = A.filter(q => q[2] === 2);
+   if (!B2.length) return [];
+   const k = Object.keys(STAIRS).find(k => Math.hypot(STAIRS[k][0] - B2[0][0], STAIRS[k][1] - B2[0][1]) < 2), ex = k ? SG()[k][1].slice(-1)[0] : B2[0];
+   return [ ex, ...B2.slice(1) ].map(q => V3(q, .14));
+  })(), 2, [ 0 ]);
   const tube = (pts, grp, r) => {
    let L = 0;
    for (let i = 0; i < pts.length - 1; i++) {
