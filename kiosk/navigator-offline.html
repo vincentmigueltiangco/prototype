@@ -4556,6 +4556,22 @@ foot{display:block}
    for (const g of [ T.rt, T.rt2 ]) for (const m of [ ...g.children ]) if (m.userData.tube) g.remove(m);
    tube(T.path.filter(v => v.y < .5), T.rt, .07);
    if (T.EX) tube(T.path.filter(v => v.y > 3.2).map(v => new THREE.Vector3(v.x, v.y - 3.15, v.z)), T.rt2, .07);
+   {
+    const ST = [];
+    let li = -1;
+    T.path.forEach((v, i) => {
+     if (v.y >= .5 && v.y <= 3.2) {
+      if (!ST.length && i > 0) ST.push(T.path[i - 1]);
+      ST.push(v);
+      li = i;
+     }
+    });
+    if (ST.length) {
+     if (T.path[li + 1]) ST.push(T.path[li + 1]);
+     tube(ST, T.rt, .07);
+     if (T.EX) tube(ST.map(v => new THREE.Vector3(v.x, v.y - 3.15, v.z)), T.rt2, .07);
+    }
+   }
   }
   T.dot = new THREE.Mesh(new THREE.SphereGeometry(.55, 24, 16), new THREE.MeshBasicMaterial({
    color: C3(p.you),
