@@ -2597,8 +2597,8 @@ foot{display:block}
    rg.RK.rotation.x = gaitAt("knee", p + .5) * ks;
    rg.FL.rotation.x = -gaitAt("ank", p) * as;
    rg.FR.rotation.x = -gaitAt("ank", p + .5) * as;
-   rg.L.rotation.z = .045 * amp;
-   rg.R.rotation.z = -.045 * amp;
+   rg.L.rotation.z = (.12 - Math.max(0, hL) * .08) * amp;
+   rg.R.rotation.z = -(.12 - Math.max(0, hR) * .08) * amp;
    const st = Math.cos(W.ph);
    rg.hips.rotation.z = -sn * .06 * amp;
    rg.hips.rotation.y = -(hL - hR) * .18 * amp;
@@ -2608,11 +2608,11 @@ foot{display:block}
    rg.head.rotation.z = -sn * .015 * amp;
    rg.head.rotation.y = -(hL - hR) * .08 * amp + id * Math.sin(t * .45) * .45;
    rg.head.rotation.x = id * Math.sin(t * .3) * .06;
-   rg.A.rotation.x = -hR * .42 * amp;
-   rg.B.rotation.x = -hL * .42 * amp;
-   rg.AE.rotation.x = -.3 - Math.max(0, hR) * .35 * amp;
-   rg.BE.rotation.x = -.3 - Math.max(0, hL) * .35 * amp;
-   rg.body.position.x = -sn * .022 * amp;
+   rg.A.rotation.x = -hR * .58 * amp;
+   rg.B.rotation.x = -hL * .58 * amp;
+   rg.AE.rotation.x = -.25 - Math.max(0, hR) * .45 * amp;
+   rg.BE.rotation.x = -.25 - Math.max(0, hL) * .45 * amp;
+   rg.body.position.x = -sn * .012 * amp;
    rg.body.position.y = -(.5 + .5 * Math.cos(2 * W.ph)) * .018 * amp + id * Math.sin(t * 1.7) * .003;
    rg.body.rotation.z = 0;
    rg.torso.scale.y = 1 + id * Math.sin(t * 1.7) * .008;
