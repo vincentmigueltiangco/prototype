@@ -3772,32 +3772,44 @@ foot{display:block}
   for (let i = n0; i < g.children.length; i++) g.children[i].userData.st = 1;
  }
  function stairs30(g, p, fl) {
-  const run = (a, b, y0, h, n, w) => {
+  const run = (a, b, y0, h, n, w, bs) => {
    const A = V3(a, 0), B = V3(b, 0), dx = (B.x - A.x) / n, dz = (B.z - A.z) / n, ry = Math.atan2(-(B.z - A.z), B.x - A.x);
    for (let i = 0; i < n; i++) {
-    const st = bx(Math.hypot(dx, dz) + .02, .05 + h * (i + 1) / n, w, A.x + dx * (i + .5), y0, A.z + dz * (i + .5), cm(DARK ? 7041664 : 14078924), g);
+    const st = bx(Math.hypot(dx, dz) + .02, .05 + (bs || 0) + h * (i + 1) / n, w, A.x + dx * (i + .5), y0, A.z + dz * (i + .5), cm(DARK ? 7041664 : 14078924), g);
     st.rotation.y = ry;
    }
   };
-  const land = (a, b, y) => {
+  const land = (a, b, y, y0) => {
    const A = V3(a, 0), B = V3(b, 0);
-   const st = bx(Math.abs(B.x - A.x) || 1.2, .12, Math.abs(B.z - A.z) || 1.2, (A.x + B.x) / 2, y - .12, (A.z + B.z) / 2, cm(DARK ? 7041664 : 14078924), g);
+   y0 = y0 == null ? y - .12 : y0;
+   bx(Math.abs(B.x - A.x) || 1.2, y - y0, Math.abs(B.z - A.z) || 1.2, (A.x + B.x) / 2, y0, (A.z + B.z) / 2, cm(DARK ? 7041664 : 14078924), g);
+  };
+  const base = (a, b, y) => {
+   const A = V3(a, 0), B = V3(b, 0);
+   bx(Math.abs(B.x - A.x), .05, Math.abs(B.z - A.z), (A.x + B.x) / 2, y, (A.z + B.z) / 2, cm(DARK ? 4937059 : 15067115), g);
   };
   const mx = q => [ 2064 - q[0], q[1] ];
   if (fl === 1) {
    run([ 966, 905 ], [ 916, 905 ], 0, 1.6, 11, 1.15);
    run(mx([ 966, 905 ]), mx([ 916, 905 ]), 0, 1.6, 11, 1.15);
-   land([ 887, 896 ], [ 916, 936 ], 1.6);
-   land(mx([ 887, 896 ]), mx([ 916, 936 ]), 1.6);
+   land([ 887, 896 ], [ 916, 936 ], 1.6, 0);
+   land(mx([ 887, 896 ]), mx([ 916, 936 ]), 1.6, 0);
    run(W("L", 9.2, -2.3), W("L", 6.6, -2.3), 0, 1.6, 11, 1.1);
    run(W("R", 9.2, -2.3), W("R", 6.6, -2.3), 0, 1.6, 11, 1.1);
   } else {
-   run([ 916, 927 ], [ 966, 927 ], -1.6, 1.55, 10, 1.15);
-   run(mx([ 916, 927 ]), mx([ 966, 927 ]), -1.6, 1.55, 10, 1.15);
-   land([ 887, 896 ], [ 916, 936 ], -1.55);
-   land(mx([ 887, 896 ]), mx([ 916, 936 ]), -1.55);
-   run(W("L", 6.5, -1.4), W("L", 8, -1.4), -1.6, 1.55, 8, 1.1);
-   run(W("R", 6.5, -1.4), W("R", 8, -1.4), -1.6, 1.55, 8, 1.1);
+   const B0 = -3.15;
+   base([ 887, 890 ], [ 980, 945 ], B0 - .05);
+   base(mx([ 887, 890 ]), mx([ 980, 945 ]), B0 - .05);
+   run([ 966, 905 ], [ 916, 905 ], B0, 1.6, 11, 1.15);
+   run(mx([ 966, 905 ]), mx([ 916, 905 ]), B0, 1.6, 11, 1.15);
+   run([ 916, 927 ], [ 966, 927 ], B0, 1.55, 10, 1.15, 1.55);
+   run(mx([ 916, 927 ]), mx([ 966, 927 ]), B0, 1.55, 10, 1.15, 1.55);
+   land([ 887, 896 ], [ 916, 936 ], -1.55, B0);
+   land(mx([ 887, 896 ]), mx([ 916, 936 ]), -1.55, B0);
+   run(W("L", 9.2, -2.3), W("L", 6.6, -2.3), B0, 1.6, 11, 1.1);
+   run(W("R", 9.2, -2.3), W("R", 6.6, -2.3), B0, 1.6, 11, 1.1);
+   run(W("L", 6.5, -1.4), W("L", 8, -1.4), B0, 1.55, 8, 1.1, 1.55);
+   run(W("R", 6.5, -1.4), W("R", 8, -1.4), B0, 1.55, 8, 1.1, 1.55);
   }
  }
  function build2F(p) {
@@ -4568,8 +4580,9 @@ foot{display:block}
     });
     if (ST.length) {
      if (T.path[li + 1]) ST.push(T.path[li + 1]);
-     tube(ST, T.rt, .07);
-     if (T.EX) tube(ST.map(v => new THREE.Vector3(v.x, v.y - 3.15, v.z)), T.rt2, .07);
+     const SU = ST.map((v, i) => new THREE.Vector3(v.x, v.y + (i && i < ST.length - 1 ? .16 : 0), v.z));
+     tube(SU, T.rt, .07);
+     if (T.EX) tube(SU.map(v => new THREE.Vector3(v.x, v.y - 3.15, v.z)), T.rt2, .07);
     }
    }
   }
