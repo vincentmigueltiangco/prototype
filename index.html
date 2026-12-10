@@ -3660,7 +3660,7 @@ foot{display:block}
    const fp = inset(f.poly, .15);
    if (f.t === "stairs") {
     const a = V3([ 1088, 950 ], 0), b = V3([ 1200, 1e3 ], 0), n = 10;
-    for (let i = 0; i < n; i++) bx((b.x - a.x) / n, .18 * (i + 1), b.z - a.z - .2, a.x + (b.x - a.x) * (i + .5) / n, 0, (a.z + b.z) / 2, p.fix, g);
+    for (let i = 0; i < n; i++) bx((b.x - a.x) / n, .18 * (i + 1), b.z - a.z - .2, a.x + (b.x - a.x) * (i + .5) / n, 0, (a.z + b.z) / 2, p.fix, g).userData.st = 1;
    } else {
     exP(fp, .04, 0, T.fxFloor, g);
     walls(f.poly, wh * .85, cm(p.wallIn), g, f.door || null, null);
@@ -3759,6 +3759,11 @@ foot{display:block}
  }
  const EXH = 15, SITE = false;
  function stairs3(g, p, fl) {
+  const n0 = g.children.length;
+  stairs30(g, p, fl);
+  for (let i = n0; i < g.children.length; i++) g.children[i].userData.st = 1;
+ }
+ function stairs30(g, p, fl) {
   const run = (a, b, y0, h, n, w) => {
    const A = V3(a, 0), B = V3(b, 0), dx = (B.x - A.x) / n, dz = (B.z - A.z) / n, ry = Math.atan2(-(B.z - A.z), B.x - A.x);
    for (let i = 0; i < n; i++) {
@@ -4876,7 +4881,7 @@ foot{display:block}
    };
    const rm = [];
    for (const o of g.children) {
-    if (!(o.isMesh || o.isGroup) || o.userData.id || o.userData.wall || o.userData.keep || o.userData.dl || T.pick && T.pick.includes(o)) continue;
+    if (!(o.isMesh || o.isGroup) || o.userData.id || o.userData.wall || o.userData.keep || o.userData.dl || o.userData.st || T.pick && T.pick.includes(o)) continue;
     const P = [];
     let y0 = 1e9, y1 = -1e9;
     const add = (gm, mw) => {
