@@ -2994,7 +2994,7 @@ foot{display:block}
    }
   });
   const up = e => {
-   if (P.size === 1 && moved < 6 && e.type === "pointerup" && !T.walk) hit(e);
+   if (P.size === 1 && moved < (e.pointerType === "touch" ? 14 : 6) && e.type === "pointerup" && !T.walk) hit(e);
    P.delete(e.pointerId);
    pinch = 0;
   };
@@ -3093,7 +3093,7 @@ foot{display:block}
     stack = false;
     f2 = true;
     show();
-   } else if (b.length) {
+   } else if (b.length || onFoot(rc, 0, FLOORS)) {
     stack = false;
     f2 = false;
     show();
@@ -3122,10 +3122,18 @@ foot{display:block}
    pick(h.object.userData.id);
    return;
   }
-  if (!rc.intersectObjects(T.IN.children, true).length) {
+  if (!rc.intersectObjects(T.IN.children, true).length && !onFoot(rc, 0, FLOORS)) {
    stack = true;
    show();
   }
+ }
+ function onFoot(rc, y, polys) {
+  const o = rc.ray.origin, d = rc.ray.direction;
+  if (Math.abs(d.y) < 1e-6) return false;
+  const t = (y - o.y) / d.y;
+  if (t < 0) return false;
+  const q = [ (o.x + d.x * t) * S + CX, (o.z + d.z * t) * S + CY ];
+  return polys.some(P => pip(q, P));
  }
  function clear(g) {
   while (g.children.length) g.remove(g.children[0]);
