@@ -1169,6 +1169,130 @@ foot{display:block}
    req: []
   });
  });
+ let PLAN = {};
+ try {
+  PLAN = JSON.parse(localStorage.getItem("dnPlan") || "{}") || {};
+ } catch (e) {
+  PLAN = {};
+ }
+ const CLN = v => v == null ? v : JSON.parse(JSON.stringify(v)), DN = d => d == null ? [] : typeof d[0] === "number" ? [ [ d[0], d[1] ] ] : d.map(q => [ q[0], q[1] ]);
+ const ORIG = {
+  o: {},
+  fx1: FX.map(f => ({
+   poly: CLN(f.poly),
+   doors: DN(f.door),
+   sh: f.sh,
+   t: f.t
+  })),
+  fx2: FX2.map(f => ({
+   poly: CLN(f.poly),
+   doors: DN(f.door),
+   sh: f.sh,
+   t: f.t
+  }))
+ };
+ for (const o of O) if (o.poly) ORIG.o[o.id] = {
+  f: o.f || 1,
+  poly: CLN(o.poly),
+  doors: [ o.door, o.door2, o.door3 ].filter(Boolean).map(q => [ q[0], q[1] ]),
+  name: o.name,
+  sh: o.sh,
+  last: o.last || "",
+  nav: o.nav,
+  pre: CLN(o.pre || []),
+  kw: o.kw || "",
+  svc: CLN(o.svc || []),
+  req: CLN(o.req || []),
+  dbl: !!o.dbl,
+  t: o.t
+ };
+ try {
+  (PLAN.add || []).forEach(a => {
+   if (!a.poly || !a.doors || !a.doors.length) return;
+   O.push({
+    id: a.id,
+    f: a.f || 1,
+    z: a.doors[0][0] < CX ? "L" : "R",
+    name: a.name || a.sh || "Office",
+    sh: a.sh || a.name || "Office",
+    poly: a.poly,
+    door: a.doors[0],
+    door2: a.doors[1],
+    door3: a.doors[2],
+    nav: a.nav || "",
+    navU: !!a.nav,
+    last: a.last || undefined,
+    svc: a.svc || [],
+    req: a.req || [],
+    kw: a.kw || "",
+    inn: [],
+    pre: a.pre || [],
+    preU: 1,
+    mv: 1,
+    mvD: 1,
+    c: cent(a.poly),
+    user: 1
+   });
+  });
+  for (const id in PLAN.o || {}) {
+   const o = O.find(x => x.id === id), v = PLAN.o[id];
+   if (!o || !o.poly) continue;
+   if (v.hide) {
+    o.hide = 1;
+    continue;
+   }
+   if (v.poly) {
+    o.poly = v.poly;
+    o.mv = 1;
+   }
+   if (v.doors && v.doors.length) {
+    o.door = v.doors[0];
+    o.door2 = v.doors[1];
+    o.door3 = v.doors[2];
+    o.mv = 1;
+    o.mvD = 1;
+   }
+   for (const k of [ "name", "sh", "kw", "svc", "req" ]) if (v[k] != null) o[k] = v[k];
+   if (v.last != null) o.last = v.last || undefined;
+   if (v.nav) {
+    o.nav = v.nav;
+    o.navU = 1;
+    o.mv = 1;
+    o.mvD = 1;
+   }
+   if (Array.isArray(v.pre)) {
+    o.pre = v.pre;
+    o.preU = 1;
+    o.mv = 1;
+    o.mvD = 1;
+   }
+  }
+  for (let i = O.length - 1; i >= 0; i--) if (O[i].hide) O.splice(i, 1);
+  [ [ FX, PLAN.fx1 ], [ FX2, PLAN.fx2 ] ].forEach(([A, V]) => {
+   if (!V) return;
+   for (const i in V) {
+    const f = A[i], v = V[i];
+    if (!f) continue;
+    if (v.hide) {
+     f.hide = 1;
+     continue;
+    }
+    if (v.poly) f.poly = v.poly;
+    if (v.doors) f.door = v.doors.map(q => [ q[0], q[1], .95 ]);
+    if (v.sh != null) f.sh = v.sh;
+   }
+   for (let i = A.length - 1; i >= 0; i--) if (A[i].hide) A.splice(i, 1);
+  });
+  (PLAN.fxa || []).forEach(a => {
+   if (a.poly) (a.f === 2 ? FX2 : FX).push({
+    sh: a.sh || "",
+    poly: a.poly,
+    door: (a.doors || []).map(q => [ q[0], q[1], .95 ])
+   });
+  });
+ } catch (e) {
+  console.warn(e);
+ }
  O.forEach(o => {
   o.f = o.t === "ext" ? 0 : o.f || 1;
   o.t = o.t || "office";
@@ -1345,6 +1469,49 @@ foot{display:block}
  E.push([ "2Ra3", "2Rc1" ], [ "2Rc1", "2Rc2" ], [ "2Rc2", "2Rc3" ], [ "2Rc3", "2Rc4" ], [ "2Rc4", "2Rc9" ], [ "2Rc9", "2Rv22" ]);
  const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
  const FL = k => k[0] === "2" ? 2 : 1;
+ const ORIGN = JSON.parse(JSON.stringify(N));
+ try {
+  for (const k in PLAN.N || {}) if (N[k] && Array.isArray(PLAN.N[k])) N[k] = PLAN.N[k];
+ } catch (e) {}
+ const STK = new Set([ "SL", "SR", "LS", "RS", "2SL", "2SR", "2LS", "2RS", "E0", "E1" ]);
+ function navNear(q, f) {
+  let b = null, bd = 1e9;
+  for (const k in N) {
+   if (FL(k) !== f || STK.has(k)) continue;
+   const d = D(N[k], q);
+   if (d < bd) {
+    bd = d;
+    b = k;
+   }
+  }
+  return b;
+ }
+ function inward(o, m) {
+  const P = o.poly, d = o.door;
+  let bi = 0, bd = 1e9;
+  for (let i = 0; i < P.length; i++) {
+   const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((d[0] - a[0]) * ex + (d[1] - a[1]) * ey) / L2)), q = Math.hypot(a[0] + ex * t - d[0], a[1] + ey * t - d[1]);
+   if (q < bd) {
+    bd = q;
+    bi = i;
+   }
+  }
+  const a = P[bi], b = P[(bi + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [ -(b[1] - a[1]) / L, (b[0] - a[0]) / L ];
+  for (const k of [ m, m * .7, m * .45, .3 ]) for (const sg of [ 1, -1 ]) {
+   const q = [ d[0] + n[0] * sg * k * S, d[1] + n[1] * sg * k * S ];
+   if (pip(q, P)) return q;
+  }
+  return cent(P);
+ }
+ for (const o of O) {
+  if (!o.poly || !o.door || !o.mv) continue;
+  if (o.mvD) {
+   if (!o.preU) o.pre = [];
+   o.inn = [ inward(o, 1.2) ];
+   if (!o.navU || !N[o.nav]) o.nav = navNear(o.pre && o.pre[0] || o.door, o.f || 1);
+  }
+  if (!o.F) o.c = inward(o, 2.6);
+ }
  function sp(to) {
   const dist = {}, prev = {}, Q = new Set(Object.keys(N));
   for (const k of Q) dist[k] = Infinity;
@@ -2867,6 +3034,7 @@ foot{display:block}
   let last = performance.now();
   const loop = now => {
    requestAnimationFrame(loop);
+   if (window.EDITING) return;
    const dt = Math.min(.05, (now - last) / 1e3);
    last = now;
    if (view !== "3d" || mode !== "hall") return;
@@ -3664,7 +3832,7 @@ foot{display:block}
   for (const f of FX2) {
    if (f.t === "stairs") continue;
    exP(inset(f.poly, .15), .04, 0, T.fxFloor, gi);
-   walls(f.poly, wh * .85, cm(p.wallIn), gi, null, null);
+   walls(f.poly, wh * .85, cm(p.wallIn), gi, f.door || null, null);
    fxFurnish(f, gi, p);
    const c = cent(f.poly), l = label(f.sh, p.txt, .85);
    l.position.set((c[0] - CX) / S, wh + .7, (c[1] - CY) / S);
@@ -5054,7 +5222,945 @@ foot{display:block}
   if (byId[h]) pick(h, true);
  }
  addEventListener("hashchange", fromHash);
- if (view === "3d") (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+ function startEditor() {
+  if ($("ed")) return;
+  window.EDITING = true;
+  const css = document.createElement("style");
+  css.textContent = `\n#ed{position:fixed;inset:0;z-index:9999;display:grid;grid-template-rows:auto 1fr;background:#f1f5f9;color:#0f172a;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}\n#ed .e-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#0f172a;color:#fff}\n#ed .e-bar b{font-size:15px;margin-right:8px}\n#ed .e-bar .e-sp{flex:1}\n#ed button{font:inherit;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;padding:6px 11px;cursor:pointer;min-height:34px}\n#ed .e-bar button{background:#1e293b;color:#e2e8f0;border-color:#334155}\n#ed .e-bar button.e-on{background:#2563eb;border-color:#2563eb;color:#fff}\n#ed .e-bar button.e-pri{background:#16a34a;border-color:#16a34a;color:#fff}\n#ed .e-bar button.e-warn{background:#b91c1c;border-color:#b91c1c;color:#fff}\n#ed .e-main{display:grid;grid-template-columns:1fr 340px;min-height:0}\n#ed canvas{width:100%;height:100%;display:block;touch-action:none;background:#e2e8f0}\n#ed .e-side{overflow:auto;background:#fff;border-left:1px solid #e2e8f0;padding:14px}\n#ed .e-side h3{margin:0 0 4px;font-size:16px}\n#ed .e-side .e-ty{color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}\n#ed label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}\n#ed input,#ed textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px}\n#ed textarea{min-height:64px;resize:vertical}\n#ed .e-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}\n#ed .e-row button{flex:1 1 auto}\n#ed .e-hint{color:#64748b;font-size:13px}\n#ed .e-hint li{margin:4px 0}\n#ed .e-del{color:#b91c1c;border-color:#fecaca}\n#ed .e-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25)}\n@media (max-width:820px){#ed .e-main{grid-template-columns:1fr;grid-template-rows:1fr 42%}#ed .e-side{border-left:0;border-top:1px solid #e2e8f0}}`;
+  document.head.appendChild(css);
+  const CL = v => v == null ? v : JSON.parse(JSON.stringify(v));
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+  let DL = null;
+  try {
+   if (window.claude && window.claude.use) window.claude.use("downloads").then(d => {
+    DL = d;
+   }, () => {});
+  } catch (e) {}
+  let items = [], NW = {}, fl = 1, sel = null, selV = -1, showNav = true, snap = true, pickNav = false, dirty = false, undo = [], saved = null;
+  function load(P) {
+   P = P || {};
+   items = [];
+   for (const id in ORIG.o) {
+    const b = ORIG.o[id];
+    if (b.t === "ext") continue;
+    const v = (P.o || {})[id] || {};
+    items.push({
+     k: "o",
+     id: id,
+     f: b.f,
+     b: b,
+     poly: CL(v.poly || b.poly),
+     doors: CL(v.doors || b.doors),
+     name: v.name != null ? v.name : b.name,
+     sh: v.sh != null ? v.sh : b.sh,
+     last: v.last != null ? v.last : b.last,
+     nav: v.nav || "",
+     via: CL(v.pre || b.pre),
+     kw: v.kw != null ? v.kw : b.kw,
+     svc: (v.svc || b.svc).join("\n"),
+     req: (v.req || b.req).join("\n"),
+     hide: !!v.hide,
+     dbl: b.dbl
+    });
+   }
+   (P.add || []).forEach(a => items.push({
+    k: "add",
+    id: a.id,
+    f: a.f || 1,
+    poly: CL(a.poly),
+    doors: CL(a.doors),
+    via: CL(a.pre || []),
+    name: a.name || "",
+    sh: a.sh || "",
+    last: a.last || "",
+    nav: a.nav || "",
+    kw: a.kw || "",
+    svc: (a.svc || []).join("\n"),
+    req: (a.req || []).join("\n")
+   }));
+   [ [ "fx1", 1 ], [ "fx2", 2 ] ].forEach(([k, f]) => ORIG[k].forEach((b, i) => {
+    if (b.t === "stairs") return;
+    const v = (P[k] || {})[i] || {};
+    items.push({
+     k: k,
+     i: i,
+     f: f,
+     b: b,
+     poly: CL(v.poly || b.poly),
+     doors: CL(v.doors || b.doors),
+     sh: v.sh != null ? v.sh : b.sh,
+     hide: !!v.hide
+    });
+   }));
+   (P.fxa || []).forEach(a => items.push({
+    k: "fxa",
+    f: a.f || 1,
+    poly: CL(a.poly),
+    doors: CL(a.doors || []),
+    sh: a.sh || ""
+   }));
+   NW = CL(ORIGN);
+   for (const k in P.N || {}) if (NW[k]) NW[k] = CL(P.N[k]);
+   sel = null;
+   selV = -1;
+  }
+  function build() {
+   const P = {
+    o: {},
+    add: [],
+    fx1: {},
+    fx2: {},
+    fxa: [],
+    N: {}
+   };
+   for (const it of items) {
+    if (it.k === "o") {
+     const b = it.b, v = {};
+     if (!eq(it.poly, b.poly)) v.poly = it.poly;
+     if (!eq(it.doors, b.doors)) v.doors = it.doors;
+     for (const k of [ "name", "sh", "last", "kw" ]) if ((it[k] || "") !== (b[k] || "")) v[k] = it[k];
+     if (it.nav) v.nav = it.nav;
+     if (!eq(it.via, b.pre)) v.pre = it.via;
+     if (!eq(lines(it.svc), b.svc)) v.svc = lines(it.svc);
+     if (!eq(lines(it.req), b.req)) v.req = lines(it.req);
+     if (it.hide) v.hide = 1;
+     if (Object.keys(v).length) P.o[it.id] = v;
+    } else if (it.k === "add") P.add.push({
+     id: it.id,
+     f: it.f,
+     name: it.name || it.sh,
+     sh: it.sh || it.name,
+     poly: it.poly,
+     doors: it.doors,
+     pre: it.via,
+     nav: it.nav || "",
+     last: it.last,
+     kw: it.kw,
+     svc: lines(it.svc),
+     req: lines(it.req)
+    }); else if (it.k === "fx1" || it.k === "fx2") {
+     const b = it.b, v = {};
+     if (!eq(it.poly, b.poly)) v.poly = it.poly;
+     if (!eq(it.doors, b.doors)) v.doors = it.doors;
+     if ((it.sh || "") !== (b.sh || "")) v.sh = it.sh;
+     if (it.hide) v.hide = 1;
+     if (Object.keys(v).length) P[it.k][it.i] = v;
+    } else if (it.k === "fxa") P.fxa.push({
+     f: it.f,
+     sh: it.sh,
+     poly: it.poly,
+     doors: it.doors
+    });
+   }
+   for (const k in NW) if (!eq(NW[k], ORIGN[k])) P.N[k] = NW[k];
+   return P;
+  }
+  load(PLAN);
+  saved = JSON.stringify(build());
+  const ed = document.createElement("div");
+  ed.id = "ed";
+  ed.innerHTML = `<div class="e-bar"><b>Floor plan editor</b>\n<button data-a="f1">Ground floor</button><button data-a="f2">2nd floor</button>\n<button data-a="nav">Hallway points</button><button data-a="snap">Snap</button><button data-a="undo">Undo</button>\n<button data-a="addO">+ Office</button><button data-a="addR">+ Room</button>\n<span class="e-sp"></span>\n<button data-a="imp">Import</button><button data-a="exp">Export</button><button data-a="reset">Reset all</button>\n<button data-a="save" class="e-pri">Save</button><button data-a="close">Close</button>\n<input type="file" accept=".json,application/json" hidden></div>\n<div class="e-main"><canvas></canvas><div class="e-side"></div></div>`;
+  document.body.appendChild(ed);
+  const cv = ed.querySelector("canvas"), cx = cv.getContext("2d"), side = ed.querySelector(".e-side"), fileIn = ed.querySelector("input[type=file]");
+  const V = {
+   x: CX,
+   y: CY,
+   z: 1
+  };
+  function fit() {
+   const r = cv.getBoundingClientRect(), P = (fl === 1 ? FLOORS : FLOORS2).flat();
+   let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+   P.forEach(q => {
+    a = Math.min(a, q[0]);
+    b = Math.min(b, q[1]);
+    c = Math.max(c, q[0]);
+    d = Math.max(d, q[1]);
+   });
+   V.x = (a + c) / 2;
+   V.y = (b + d) / 2;
+   V.z = Math.min(r.width / (c - a + 60), r.height / (d - b + 60)) || 1;
+  }
+  const toS = p => {
+   const r = cv.getBoundingClientRect();
+   return [ (p[0] - V.x) * V.z + r.width / 2, (p[1] - V.y) * V.z + r.height / 2 ];
+  };
+  const toW = m => {
+   const r = cv.getBoundingClientRect();
+   return [ (m[0] - r.width / 2) / V.z + V.x, (m[1] - r.height / 2) / V.z + V.y ];
+  };
+  const onFl = it => it.f === fl;
+  function segProj(p, P) {
+   let best = null;
+   for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1, L = Math.sqrt(L2);
+    let t = ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / L2;
+    const m = Math.min(.45, .6 * S / L);
+    t = Math.max(m, Math.min(1 - m, t));
+    const q = [ a[0] + ex * t, a[1] + ey * t ], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (!best || d < best.d) best = {
+     d: d,
+     q: q,
+     i: i,
+     a: a,
+     b: b
+    };
+   }
+   return best;
+  }
+  const area = P => {
+   let s = 0;
+   for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    s += a[0] * b[1] - b[0] * a[1];
+   }
+   return Math.abs(s / 2) / (S * S);
+  };
+  const ctr = P => cent(P);
+  const isOff = it => it.k === "o" || it.k === "add";
+  function navOf(it) {
+   if (it.nav && NW[it.nav]) return it.nav;
+   if (it.k === "o" && eq(it.doors, it.b.doors) && eq(it.via, it.b.pre)) return it.b.nav;
+   let b = null, bd = 1e9;
+   const d = it.via && it.via[0] || it.doors[0];
+   if (!d) return null;
+   for (const k in NW) {
+    if (FL(k) !== it.f || STK.has(k)) continue;
+    const q = Math.hypot(NW[k][0] - d[0], NW[k][1] - d[1]);
+    if (q < bd) {
+     bd = q;
+     b = k;
+    }
+   }
+   return b;
+  }
+  function draw() {
+   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+   }
+   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+   cx.clearRect(0, 0, r.width, r.height);
+   cx.save();
+   cx.translate(r.width / 2, r.height / 2);
+   cx.scale(V.z, V.z);
+   cx.translate(-V.x, -V.y);
+   const lw = 1 / V.z;
+   const path = P => {
+    cx.beginPath();
+    P.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]));
+    cx.closePath();
+   };
+   (fl === 1 ? FLOORS : FLOORS2).forEach(P => {
+    path(P);
+    cx.fillStyle = "#f8fafc";
+    cx.fill();
+    cx.strokeStyle = "#94a3b8";
+    cx.lineWidth = 1.5 * lw;
+    cx.stroke();
+   });
+   (fl === 1 ? ORIG.fx1 : ORIG.fx2).filter(b => b.t === "stairs").forEach(b => {
+    path(b.poly);
+    cx.fillStyle = "#cbd5e1";
+    cx.fill();
+    cx.strokeStyle = "#64748b";
+    cx.lineWidth = lw;
+    cx.stroke();
+   });
+   if (showNav) {
+    cx.strokeStyle = "rgba(22,163,74,.45)";
+    cx.lineWidth = 2 * lw;
+    for (const [a, b] of E) {
+     if (!NW[a] || !NW[b] || FL(a) !== fl || FL(b) !== fl) continue;
+     cx.beginPath();
+     cx.moveTo(...NW[a]);
+     cx.lineTo(...NW[b]);
+     cx.stroke();
+    }
+   }
+   for (const it of items.filter(onFl)) {
+    path(it.poly);
+    cx.fillStyle = it.hide ? "rgba(0,0,0,0)" : it === sel ? "#bfdbfe" : it.k === "add" ? "#dcfce7" : isOff(it) ? "#dbeafe" : "#e5e7eb";
+    cx.fill();
+    cx.setLineDash(it.hide ? [ 6 * lw, 5 * lw ] : []);
+    cx.strokeStyle = it === sel ? "#1d4ed8" : "#475569";
+    cx.lineWidth = (it === sel ? 2.5 : 1.3) * lw;
+    cx.stroke();
+    cx.setLineDash([]);
+    if (it.hide) continue;
+    it.doors.forEach((d, j) => {
+     const s = segProj(d, it.poly);
+     if (!s) return;
+     const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) || 1, u = [ (s.b[0] - s.a[0]) / L, (s.b[1] - s.a[1]) / L ], h = (it.dbl && j === 0 ? 1.8 : .95) * S / 2;
+     cx.strokeStyle = "#ea580c";
+     cx.lineWidth = 4 * lw;
+     cx.beginPath();
+     cx.moveTo(d[0] - u[0] * h, d[1] - u[1] * h);
+     cx.lineTo(d[0] + u[0] * h, d[1] + u[1] * h);
+     cx.stroke();
+    });
+   }
+   if (sel && isOff(sel) && !sel.hide) {
+    const k = navOf(sel);
+    if (k && NW[k] && sel.doors[0]) {
+     const pp = sel.via || [];
+     cx.setLineDash([ 5 * lw, 4 * lw ]);
+     cx.strokeStyle = "#16a34a";
+     cx.lineWidth = 2 * lw;
+     cx.beginPath();
+     cx.moveTo(...NW[k]);
+     pp.forEach(q => cx.lineTo(q[0], q[1]));
+     cx.lineTo(...sel.doors[0]);
+     cx.stroke();
+     cx.setLineDash([]);
+    }
+   }
+   cx.restore();
+   if (showNav) for (const k in NW) {
+    if (FL(k) !== fl) continue;
+    const p = toS(NW[k]), on = sel && isOff(sel) && navOf(sel) === k;
+    cx.beginPath();
+    cx.arc(p[0], p[1], on ? 7 : pickNav ? 6 : 4, 0, 7);
+    cx.fillStyle = on ? "#16a34a" : pickNav ? "#22c55e" : "#4ade80";
+    cx.fill();
+    cx.strokeStyle = "#14532d";
+    cx.lineWidth = 1;
+    cx.stroke();
+   }
+   cx.textAlign = "center";
+   cx.textBaseline = "middle";
+   for (const it of items.filter(onFl)) {
+    if (it.hide || !it.sh) continue;
+    const p = toS(ctr(it.poly));
+    cx.font = (isOff(it) ? "600 " : "") + Math.max(10, Math.min(14, V.z * 9)) + "px system-ui,sans-serif";
+    cx.fillStyle = isOff(it) ? "#1e3a8a" : "#475569";
+    cx.fillText(it.sh, p[0], p[1]);
+   }
+   if (sel && !sel.hide) {
+    const P = sel.poly;
+    for (let i = 0; i < P.length; i++) {
+     const a = toS(P[i]), b = toS(P[(i + 1) % P.length]), m = [ (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 ];
+     cx.beginPath();
+     cx.arc(m[0], m[1], 5, 0, 7);
+     cx.fillStyle = "#fff";
+     cx.fill();
+     cx.strokeStyle = "#1d4ed8";
+     cx.lineWidth = 1.5;
+     cx.stroke();
+     cx.fillStyle = "#1d4ed8";
+     cx.fillRect(m[0] - 3, m[1] - .75, 6, 1.5);
+     cx.fillRect(m[0] - .75, m[1] - 3, 1.5, 6);
+    }
+    P.forEach((q, i) => {
+     const p = toS(q);
+     cx.fillStyle = i === selV ? "#f59e0b" : "#1d4ed8";
+     cx.fillRect(p[0] - 6, p[1] - 6, 12, 12);
+     cx.strokeStyle = "#fff";
+     cx.lineWidth = 2;
+     cx.strokeRect(p[0] - 6, p[1] - 6, 12, 12);
+    });
+    sel.doors.forEach(d => {
+     const p = toS(d);
+     cx.beginPath();
+     cx.arc(p[0], p[1], 8, 0, 7);
+     cx.fillStyle = "#ea580c";
+     cx.fill();
+     cx.strokeStyle = "#fff";
+     cx.lineWidth = 2;
+     cx.stroke();
+    });
+    (sel.via || []).forEach(d => {
+     const p = toS(d);
+     cx.beginPath();
+     cx.arc(p[0], p[1], 7, 0, 7);
+     cx.fillStyle = "#9333ea";
+     cx.fill();
+     cx.strokeStyle = "#fff";
+     cx.lineWidth = 2;
+     cx.stroke();
+    });
+   }
+   if (pickNav) {
+    cx.fillStyle = "rgba(15,23,42,.85)";
+    cx.fillRect(10, 10, 330, 34);
+    cx.fillStyle = "#fff";
+    cx.textAlign = "left";
+    cx.font = "14px system-ui,sans-serif";
+    cx.fillText("Tap a green hallway point for this office.", 20, 27);
+   }
+  }
+  let raf = 0;
+  const req = () => {
+   if (!raf) raf = requestAnimationFrame(() => {
+    raf = 0;
+    draw();
+   });
+  };
+  function snapUndo() {
+   undo.push(JSON.stringify({
+    items: items.map(it => ({
+     ...it,
+     b: undefined
+    })),
+    NW: NW
+   }));
+   if (undo.length > 60) undo.shift();
+  }
+  function doUndo() {
+   const u = undo.pop();
+   if (!u) return toast("Nothing to undo");
+   const o = JSON.parse(u), byK = new Map(items.map(it => [ it.k + ":" + (it.id || it.i), it ]));
+   const si = sel ? items.indexOf(sel) : -1;
+   items = o.items.map(it => {
+    const old = byK.get(it.k + ":" + (it.id || it.i));
+    return {
+     ...it,
+     b: old ? old.b : undefined
+    };
+   });
+   NW = o.NW;
+   sel = si >= 0 && si < items.length ? items[si] : null;
+   selV = -1;
+   dirty = true;
+   panel();
+   req();
+  }
+  function toast(t) {
+   const d = document.createElement("div");
+   d.className = "e-toast";
+   d.textContent = t;
+   ed.appendChild(d);
+   setTimeout(() => d.remove(), 2600);
+  }
+  const esc2 = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({
+   "&": "&amp;",
+   "<": "&lt;",
+   ">": "&gt;",
+   '"': "&quot;"
+  }[c]));
+  function panel() {
+   ed.querySelectorAll(".e-bar [data-a]").forEach(b => {
+    const a = b.dataset.a;
+    b.classList.toggle("e-on", a === "f1" && fl === 1 || a === "f2" && fl === 2 || a === "nav" && showNav || a === "snap" && snap);
+   });
+   if (!sel) {
+    side.innerHTML = `<h3>How to edit</h3><ul class="e-hint">\n<li>Tap a room to select it.</li>\n<li>Drag the <b>blue squares</b> to move corners. Tap a <b>+</b> on a wall to add a corner.</li>\n<li>Drag the <b>orange dots</b> to move doors along the wall.</li>\n<li>Drag inside a selected room to move the whole room.</li>\n<li>Drag the <b>green dots</b> to adjust the hallway path.</li>\n<li>For an office, <b>purple dots</b> are extra path points from the hallway to its door, for example through another room.</li>\n<li>Scroll or pinch to zoom. Drag an empty area to pan.</li>\n<li>Press <b>Save</b>, then <b>Close</b> to see the changes in 3D.</li></ul>\n<p class="e-hint">Changes are saved on this device. Use <b>Export</b> to copy them to another device (for example the kiosk) and <b>Import</b> there.</p>`;
+    return;
+   }
+   const it = sel, off = isOff(it), ty = it.k === "o" ? "Office" : it.k === "add" ? "New office" : it.k === "fxa" ? "New room" : "Room (not searchable)";
+   let h = `<h3>${esc2(it.sh || it.name || "Room")}</h3><div class="e-ty">${ty} · ${fl === 1 ? "Ground floor" : "2nd floor"} · ${area(it.poly).toFixed(1)} m²</div>`;
+   if (it.hide) h += `<p class="e-hint">This room is hidden. It will not appear in the 3D view or in search.</p>`;
+   h += `<label>Short label</label><input data-f="sh" value="${esc2(it.sh)}">`;
+   if (off) h += `<label>Full name</label><input data-f="name" value="${esc2(it.name)}">\n<label>Services (one per line)</label><textarea data-f="svc">${esc2(it.svc)}</textarea>\n<label>Requirements (one per line)</label><textarea data-f="req">${esc2(it.req)}</textarea>\n<label>Search keywords</label><input data-f="kw" value="${esc2(it.kw)}">\n<label>Last direction (optional)</label><input data-f="last" value="${esc2(it.last)}" placeholder="e.g. The door is on your right.">\n<label>Hallway point</label><div class="e-hint">${navOf(it) ? "Connected to point " + esc2(navOf(it)) : "Not connected"}${it.nav ? "" : " (automatic)"}</div>\n<div class="e-row"><button data-b="pick">${pickNav ? "Cancel" : "Pick on map"}</button><button data-b="auto">Automatic</button></div>\n<label>Path points: ${it.via.length}</label><div class="e-hint">Purple dots. The walk goes from the hallway point, through these, to the main door.</div><div class="e-row"><button data-b="addP">Add path point</button><button data-b="rmP" ${it.via.length ? "" : "disabled"}>Remove last</button></div>`;
+   h += `<label>Doors: ${it.doors.length}</label><div class="e-row"><button data-b="addD">Add door</button><button data-b="rmD" ${it.doors.length <= (off ? 1 : 0) ? "disabled" : ""}>Remove last door</button></div>`;
+   h += `<label>Corners: ${it.poly.length}</label><div class="e-row"><button data-b="rmV" ${selV < 0 || it.poly.length <= 3 ? "disabled" : ""}>Delete selected corner</button></div>`;
+   h += `<div class="e-row" style="margin-top:16px">` + (it.k === "add" || it.k === "fxa" ? `<button data-b="del" class="e-del">Delete room</button>` : `<button data-b="hide">${it.hide ? "Show room" : "Hide room"}</button><button data-b="rst">Reset this room</button>`) + `</div>`;
+   side.innerHTML = h;
+  }
+  side.addEventListener("focusin", e => {
+   if (e.target.dataset.f) snapUndo();
+  });
+  side.addEventListener("input", e => {
+   const f = e.target.dataset.f;
+   if (!f || !sel) return;
+   sel[f] = e.target.value;
+   dirty = true;
+   req();
+   if (f === "sh") side.querySelector("h3").textContent = sel.sh || "Room";
+  });
+  side.addEventListener("click", e => {
+   const b = e.target.closest("button");
+   if (!b || !sel) return;
+   const a = b.dataset.b, it = sel;
+   if (a === "pick") {
+    pickNav = !pickNav;
+    if (pickNav) showNav = true;
+   } else if (a === "auto") {
+    snapUndo();
+    it.nav = "";
+    pickNav = false;
+   } else if (a === "addD") {
+    snapUndo();
+    let bi = 0, bl = 0;
+    for (let i = 0; i < it.poly.length; i++) {
+     const p = it.poly[i], q = it.poly[(i + 1) % it.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+     if (l > bl) {
+      bl = l;
+      bi = i;
+     }
+    }
+    const p = it.poly[bi], q = it.poly[(bi + 1) % it.poly.length];
+    it.doors.push([ (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 ]);
+   } else if (a === "rmD") {
+    snapUndo();
+    it.doors.pop();
+   } else if (a === "addP") {
+    snapUndo();
+    const k = navOf(it), A = it.via.length ? it.via[it.via.length - 1] : k && NW[k] || it.doors[0], B = it.doors[0];
+    it.via.push([ (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 ]);
+   } else if (a === "rmP") {
+    snapUndo();
+    it.via.pop();
+   } else if (a === "rmV") {
+    if (selV >= 0 && it.poly.length > 3) {
+     snapUndo();
+     it.poly.splice(selV, 1);
+     selV = -1;
+     reDoors(it);
+    }
+   } else if (a === "hide") {
+    snapUndo();
+    it.hide = !it.hide;
+   } else if (a === "rst") {
+    snapUndo();
+    it.poly = CL(it.b.poly);
+    it.doors = CL(it.b.doors);
+    it.sh = it.b.sh;
+    it.hide = false;
+    if (it.k === "o") {
+     it.name = it.b.name;
+     it.last = it.b.last;
+     it.kw = it.b.kw;
+     it.svc = it.b.svc.join("\n");
+     it.req = it.b.req.join("\n");
+     it.nav = "";
+     it.via = CL(it.b.pre);
+    }
+   } else if (a === "del") {
+    snapUndo();
+    items.splice(items.indexOf(it), 1);
+    sel = null;
+   }
+   dirty = true;
+   panel();
+   req();
+  });
+  function reDoors(it) {
+   it.doors = it.doors.map(d => {
+    const s = segProj(d, it.poly);
+    return s ? s.q : d;
+   });
+  }
+  function newRoom(off) {
+   snapUndo();
+   const c = [ V.x, V.y ], h = 2.2 * S, P = [ [ c[0] - h, c[1] - h ], [ c[0] + h, c[1] - h ], [ c[0] + h, c[1] + h ], [ c[0] - h, c[1] + h ] ];
+   const it = off ? {
+    k: "add",
+    id: "u" + Date.now().toString(36),
+    f: fl,
+    poly: P,
+    doors: [ [ c[0], c[1] + h ] ],
+    via: [],
+    name: "New office",
+    sh: "New office",
+    last: "",
+    nav: "",
+    kw: "",
+    svc: "",
+    req: ""
+   } : {
+    k: "fxa",
+    f: fl,
+    poly: P,
+    doors: [ [ c[0], c[1] + h ] ],
+    sh: "Room"
+   };
+   items.push(it);
+   sel = it;
+   selV = -1;
+   dirty = true;
+   panel();
+   req();
+  }
+  ed.querySelector(".e-bar").addEventListener("click", e => {
+   const b = e.target.closest("button");
+   if (!b) return;
+   const a = b.dataset.a;
+   if (a !== "close" && b.dataset.a2) {}
+   if (a === "f1" || a === "f2") {
+    fl = a === "f1" ? 1 : 2;
+    sel = null;
+    selV = -1;
+    pickNav = false;
+    fit();
+   } else if (a === "nav") {
+    showNav = !showNav;
+   } else if (a === "snap") {
+    snap = !snap;
+   } else if (a === "undo") doUndo(); else if (a === "addO") newRoom(true); else if (a === "addR") newRoom(false); else if (a === "save") {
+    const P = build();
+    try {
+     localStorage.setItem("dnPlan", JSON.stringify(P));
+     PLAN = P;
+     saved = JSON.stringify(P);
+     dirty = false;
+     toast("Saved. Press Close to see the changes in 3D.");
+    } catch (er) {
+     toast("Could not save on this device.");
+    }
+   } else if (a === "exp") {
+    const js = JSON.stringify(build(), null, 1), fn = "dingalan-floor-plan.json";
+    if (DL) {
+     DL.save({
+      filename: fn,
+      data: js
+     }).then(() => toast("Exported " + fn), () => toast("Export was cancelled."));
+    } else {
+     const u = URL.createObjectURL(new Blob([ js ], {
+      type: "application/json"
+     })), l = document.createElement("a");
+     l.href = u;
+     l.download = fn;
+     document.body.appendChild(l);
+     l.click();
+     l.remove();
+     setTimeout(() => URL.revokeObjectURL(u), 3e3);
+     toast("Exported " + fn);
+    }
+   } else if (a === "imp") fileIn.click(); else if (a === "reset") {
+    if (b.dataset.c) {
+     delete b.dataset.c;
+     b.textContent = "Reset all";
+     b.classList.remove("e-warn");
+     snapUndo();
+     load({});
+     dirty = true;
+     toast("All rooms reset to the original plan. Press Save to keep this.");
+    } else {
+     b.dataset.c = 1;
+     b.textContent = "Confirm reset";
+     b.classList.add("e-warn");
+     setTimeout(() => {
+      if (b.dataset.c) {
+       delete b.dataset.c;
+       b.textContent = "Reset all";
+       b.classList.remove("e-warn");
+      }
+     }, 4e3);
+     return;
+    }
+   } else if (a === "close") {
+    const un = JSON.stringify(build()) !== saved;
+    if (un && !b.dataset.c) {
+     b.dataset.c = 1;
+     b.textContent = "Discard changes?";
+     b.classList.add("e-warn");
+     setTimeout(() => {
+      if (b.dataset.c) {
+       delete b.dataset.c;
+       b.textContent = "Close";
+       b.classList.remove("e-warn");
+      }
+     }, 4e3);
+     return;
+    }
+    try {
+     history.replaceState(null, "", location.pathname + location.search);
+    } catch (er) {}
+    location.reload();
+    return;
+   }
+   panel();
+   req();
+  });
+  fileIn.addEventListener("change", () => {
+   const f = fileIn.files[0];
+   if (!f) return;
+   const r = new FileReader;
+   r.onload = () => {
+    try {
+     const P = JSON.parse(r.result);
+     if (!P || typeof P !== "object") throw 0;
+     snapUndo();
+     load(P);
+     dirty = true;
+     panel();
+     req();
+     toast("Imported. Press Save to keep it on this device.");
+    } catch (er) {
+     toast("That file is not a floor plan export.");
+    }
+    fileIn.value = "";
+   };
+   r.readAsText(f);
+  });
+  const ptr = new Map;
+  let drag = null, moved = false;
+  const mpos = e => {
+   const r = cv.getBoundingClientRect();
+   return [ e.clientX - r.left, e.clientY - r.top ];
+  };
+  const near = (m, p, r) => {
+   const s = toS(p);
+   return Math.hypot(s[0] - m[0], s[1] - m[1]) <= r;
+  };
+  function hitRoom(w) {
+   const L = items.filter(onFl);
+   for (let i = L.length - 1; i >= 0; i--) if (isOff(L[i]) && pip(w, L[i].poly)) return L[i];
+   for (let i = L.length - 1; i >= 0; i--) if (pip(w, L[i].poly)) return L[i];
+   return null;
+  }
+  function hitNode(m) {
+   let b = null, bd = 12;
+   for (const k in NW) {
+    if (FL(k) !== fl) continue;
+    const s = toS(NW[k]), d = Math.hypot(s[0] - m[0], s[1] - m[1]);
+    if (d < bd) {
+     bd = d;
+     b = k;
+    }
+   }
+   return b;
+  }
+  cv.addEventListener("pointerdown", e => {
+   cv.setPointerCapture(e.pointerId);
+   const m = mpos(e);
+   ptr.set(e.pointerId, m);
+   moved = false;
+   if (ptr.size === 2) {
+    const [a, b] = [ ...ptr.values() ];
+    drag = {
+     t: "pinch",
+     d: Math.hypot(a[0] - b[0], a[1] - b[1]),
+     c: toW([ (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 ])
+    };
+    return;
+   }
+   if (pickNav && sel) {
+    const k = hitNode(m);
+    if (k) {
+     snapUndo();
+     sel.nav = k;
+     pickNav = false;
+     dirty = true;
+     panel();
+     req();
+    }
+    return;
+   }
+   if (sel && !sel.hide) {
+    for (let i = 0; i < (sel.via || []).length; i++) if (near(m, sel.via[i], 11)) {
+     drag = {
+      t: "via",
+      i: i
+     };
+     return;
+    }
+    for (let i = 0; i < sel.doors.length; i++) if (near(m, sel.doors[i], 12)) {
+     drag = {
+      t: "door",
+      i: i
+     };
+     return;
+    }
+    for (let i = 0; i < sel.poly.length; i++) if (near(m, sel.poly[i], 11)) {
+     selV = i;
+     drag = {
+      t: "v",
+      i: i
+     };
+     panel();
+     req();
+     return;
+    }
+    for (let i = 0; i < sel.poly.length; i++) {
+     const a = sel.poly[i], b = sel.poly[(i + 1) % sel.poly.length];
+     if (near(m, [ (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 ], 9)) {
+      snapUndo();
+      sel.poly.splice(i + 1, 0, [ (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 ]);
+      selV = i + 1;
+      drag = {
+       t: "v",
+       i: i + 1,
+       u: 1
+      };
+      dirty = true;
+      panel();
+      req();
+      return;
+     }
+    }
+   }
+   if (showNav) {
+    const k = hitNode(m);
+    if (k) {
+     drag = {
+      t: "node",
+      k: k
+     };
+     return;
+    }
+   }
+   const w = toW(m), it = hitRoom(w);
+   if (it) {
+    if (it !== sel) {
+     sel = it;
+     selV = -1;
+     pickNav = false;
+     panel();
+    }
+    drag = {
+     t: "move",
+     w: w
+    };
+    req();
+   } else {
+    if (sel) {
+     sel = null;
+     selV = -1;
+     pickNav = false;
+     panel();
+    }
+    drag = {
+     t: "pan",
+     m: m
+    };
+    req();
+   }
+  });
+  cv.addEventListener("pointermove", e => {
+   const m = mpos(e);
+   if (ptr.has(e.pointerId)) ptr.set(e.pointerId, m);
+   if (!drag) {
+    let c = "default";
+    if (sel && (sel.doors.some(d => near(m, d, 12)) || sel.poly.some(q => near(m, q, 11)))) c = "grab"; else if (showNav && hitNode(m)) c = "grab"; else if (hitRoom(toW(m))) c = "pointer";
+    cv.style.cursor = pickNav ? "crosshair" : c;
+    return;
+   }
+   if (drag.t === "pinch") {
+    if (ptr.size < 2) return;
+    const [a, b] = [ ...ptr.values() ], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    V.z = Math.max(.2, Math.min(12, V.z * d / drag.d));
+    drag.d = d;
+    const c = toW([ (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 ]);
+    V.x += drag.c[0] - c[0];
+    V.y += drag.c[1] - c[1];
+    req();
+    return;
+   }
+   if (!moved) {
+    moved = true;
+    if (drag.t !== "pan" && !drag.u) snapUndo();
+   }
+   const w = toW(m);
+   if (drag.t === "pan") {
+    V.x -= (m[0] - drag.m[0]) / V.z;
+    V.y -= (m[1] - drag.m[1]) / V.z;
+    drag.m = m;
+   } else if (drag.t === "v") {
+    let p = w;
+    if (snap && !e.shiftKey) {
+     let bd = 10;
+     for (const it of items.filter(onFl)) it.poly.forEach((q, j) => {
+      if (it === sel && j === drag.i) return;
+      const s = toS(q), d = Math.hypot(s[0] - m[0], s[1] - m[1]);
+      if (d < bd) {
+       bd = d;
+       p = [ q[0], q[1] ];
+      }
+     });
+    }
+    sel.poly[drag.i] = [ p[0], p[1] ];
+    dirty = true;
+   } else if (drag.t === "door") {
+    const s = segProj(w, sel.poly);
+    if (s) sel.doors[drag.i] = s.q;
+    dirty = true;
+   } else if (drag.t === "move") {
+    const dx = w[0] - drag.w[0], dy = w[1] - drag.w[1];
+    sel.poly = sel.poly.map(q => [ q[0] + dx, q[1] + dy ]);
+    sel.doors = sel.doors.map(q => [ q[0] + dx, q[1] + dy ]);
+    if (sel.via) sel.via = sel.via.map(q => [ q[0] + dx, q[1] + dy ]);
+    drag.w = w;
+    dirty = true;
+   } else if (drag.t === "node") {
+    NW[drag.k] = [ w[0], w[1] ];
+    dirty = true;
+   } else if (drag.t === "via") {
+    sel.via[drag.i] = [ w[0], w[1] ];
+    dirty = true;
+   }
+   req();
+  });
+  const up = e => {
+   ptr.delete(e.pointerId);
+   if (drag && drag.t === "v" && sel) reDoors(sel);
+   if (drag && drag.t === "pinch" && ptr.size === 1) {
+    drag = {
+     t: "pan",
+     m: [ ...ptr.values() ][0]
+    };
+    return;
+   }
+   drag = null;
+   if (sel) panel();
+   req();
+  };
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => {
+   e.preventDefault();
+   const m = mpos(e), a = toW(m);
+   V.z = Math.max(.2, Math.min(12, V.z * Math.exp(-e.deltaY * .0015)));
+   const b = toW(m);
+   V.x += a[0] - b[0];
+   V.y += a[1] - b[1];
+   req();
+  }, {
+   passive: false
+  });
+  addEventListener("keydown", e => {
+   if (!$("ed")) return;
+   const tg = e.target.tagName;
+   if (tg === "INPUT" || tg === "TEXTAREA") return;
+   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    doUndo();
+   } else if ((e.key === "Delete" || e.key === "Backspace") && sel && selV >= 0 && sel.poly.length > 3) {
+    snapUndo();
+    sel.poly.splice(selV, 1);
+    selV = -1;
+    reDoors(sel);
+    dirty = true;
+    panel();
+    req();
+   } else if (e.key === "Escape") {
+    pickNav = false;
+    sel = null;
+    selV = -1;
+    panel();
+    req();
+   }
+  });
+  addEventListener("resize", req);
+  requestAnimationFrame(() => {
+   fit();
+   panel();
+   draw();
+  });
+ }
+ addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
+   e.preventDefault();
+   startEditor();
+  }
+ });
+ {
+  let lp = 0;
+  const sb = $("stB");
+  if (sb) {
+   sb.addEventListener("pointerdown", () => {
+    clearTimeout(lp);
+    lp = setTimeout(() => {
+     $("stP").hidden = true;
+     startEditor();
+    }, 2500);
+   });
+   [ "pointerup", "pointerleave", "pointercancel" ].forEach(ev => sb.addEventListener(ev, () => clearTimeout(lp)));
+  }
+ }
+ if (location.hash === "#edit") startEditor(); else if (view === "3d") (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   if (mode === "hall") init3d();
   show();
  });
