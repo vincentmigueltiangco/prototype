@@ -3150,6 +3150,11 @@ foot{display:block}
  }
  function doorLeaf(m0, m1, h, poly, col, g, out) {
   if (T) (T.dgaps = T.dgaps || []).push([ m0, m1, g ]);
+  const n0 = g.children.length;
+  doorLeaf0(m0, m1, h, poly, col, g, out);
+  for (let i = n0; i < g.children.length; i++) g.children[i].userData.dl = 1;
+ }
+ function doorLeaf0(m0, m1, h, poly, col, g, out) {
   const A = V3(m0, 0), B = V3(m1, 0), L = A.distanceTo(B);
   if (L < .4) return;
   const hd = Math.min(h - .05, 2.1), ang = Math.atan2(-(B.z - A.z), B.x - A.x), fc = cm(DARK ? 3877404 : 7031342), wd = cm(DARK ? 5914672 : 11040074);
@@ -3211,6 +3216,7 @@ foot{display:block}
   const r = out.filter(Boolean);
   r.forEach(m => {
    m.userData.id = id;
+   m.userData.wall = 1;
   });
   return r;
  }
@@ -3701,6 +3707,7 @@ foot{display:block}
   }
   hallDecor(g, p);
   stairs3(g, p, 1);
+  clearRoutes(g, 1);
   mergeStatic(g);
   outline(g);
   const me = label("Main entrance", p.txt, tall ? .6 : 1.3);
@@ -3864,6 +3871,7 @@ foot{display:block}
    g.add(l);
   }
   stairs3(gi, p, 2);
+  clearRoutes(gi, 2);
   mergeStatic(gi);
   outline(g);
   const top = sp => {
@@ -4816,6 +4824,96 @@ foot{display:block}
   if (!T || !T.ngrid) return false;
   const N = v.y < .6 ? T.ngrid[1] : v.y > 2.9 && v.y < 3.7 ? T.ngrid[2] : null;
   return N ? nBlk(N, v.x, v.z) : false;
+ }
+ function clearRoutes(g, f) {
+  try {
+   g.updateMatrixWorld(true);
+   const inv = (new THREE.Matrix4).copy(g.matrixWorld).invert(), m = new THREE.Matrix4, v = new THREE.Vector3, W3 = q => {
+    const a = V3(q, 0);
+    return [ a.x, a.z ];
+   }, caps = [];
+   for (const [a, b, c] of E) {
+    if (c != null || !N[a] || !N[b] || FL(a) !== f || FL(b) !== f) continue;
+    caps.push([ W3(N[a]), W3(N[b]), .6 ]);
+   }
+   for (const o of O) {
+    if (!o.poly || !o.door || (o.f || 1) !== f || o.t === "ext") continue;
+    const ch = [ ...N[o.nav] && FL(o.nav) === f ? [ N[o.nav] ] : [], ...o.pre || [], o.door, ...o.inn || [] ].map(W3), cc = W3(o.c);
+    for (let i = 0; i < ch.length - 1; i++) caps.push([ ch[i], ch[i + 1], .55 ]);
+    const l = ch[ch.length - 1], dx = cc[0] - l[0], dz = cc[1] - l[1], L = Math.hypot(dx, dz);
+    if (L > .8) caps.push([ l, [ l[0] + dx * (L - .7) / L, l[1] + dz * (L - .7) / L ], .45 ]);
+   }
+   for (const [m0, m1, gg] of T.dgaps || []) {
+    let ok = false;
+    for (let q = gg; q; q = q.parent) if (q === g) ok = true;
+    if (!ok) continue;
+    const a = W3(m0), b = W3(m1), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz) || 1, nx2 = -uz / L, nz2 = ux / L;
+    caps.push([ [ cx - nx2 * 1.1, cz - nz2 * 1.1 ], [ cx + nx2 * 1.1, cz + nz2 * 1.1 ], L / 2 + .1 ]);
+   }
+   const sd = (p, a, b) => {
+    const ex = b[0] - a[0], ez = b[1] - a[1], L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / L2));
+    return Math.hypot(a[0] + ex * t - p[0], a[1] + ez * t - p[1]);
+   };
+   const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+   const ssd = (a, b, c, d) => {
+    const d1 = cr(a, b, c), d2 = cr(a, b, d), d3 = cr(c, d, a), d4 = cr(c, d, b);
+    if (d1 > 0 !== d2 > 0 && d3 > 0 !== d4 > 0) return 0;
+    return Math.min(sd(a, c, d), sd(b, c, d), sd(c, a, b), sd(d, a, b));
+   };
+   const inH = (p, H) => {
+    let s0 = 0;
+    for (let i = 0; i < H.length; i++) {
+     const c = cr(H[i], H[(i + 1) % H.length], p);
+     if (c === 0) continue;
+     if (!s0) s0 = Math.sign(c); else if (Math.sign(c) !== s0) return false;
+    }
+    return true;
+   };
+   const rm = [];
+   for (const o of g.children) {
+    if (!(o.isMesh || o.isGroup) || o.userData.id || o.userData.wall || o.userData.keep || o.userData.dl || T.pick && T.pick.includes(o)) continue;
+    const P = [];
+    let y0 = 1e9, y1 = -1e9;
+    const add = (gm, mw) => {
+     if (!gm || !gm.attributes || !gm.attributes.position) return;
+     if (!gm.boundingBox) gm.computeBoundingBox();
+     const bb = gm.boundingBox;
+     if (!isFinite(bb.min.x)) return;
+     m.multiplyMatrices(inv, mw);
+     for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m);
+      y0 = Math.min(y0, v.y);
+      y1 = Math.max(y1, v.y);
+      P.push([ v.x, v.z ]);
+     }
+    };
+    if (o.isMesh) add(o.geometry, o.matrixWorld); else o.traverse(q => {
+     if (q.isMesh) add(q.geometry, q.matrixWorld);
+    });
+    if (P.length < 3 || y1 < .3 || y0 > 1.6) continue;
+    const H = hull2(P);
+    if (H.length < 3) continue;
+    let ar = 0;
+    for (let i = 0; i < H.length; i++) {
+     const a = H[i], c = H[(i + 1) % H.length];
+     ar += a[0] * c[1] - c[0] * a[1];
+    }
+    if (Math.abs(ar) / 2 > 14) continue;
+    let hit = false;
+    for (const [a, b, r] of caps) {
+     if (inH(a, H) || inH(b, H)) {
+      hit = true;
+      break;
+     }
+     for (let i = 0; i < H.length && !hit; i++) if (ssd(a, b, H[i], H[(i + 1) % H.length]) < r) hit = true;
+     if (hit) break;
+    }
+    if (hit) rm.push(o);
+   }
+   rm.forEach(o => g.remove(o));
+  } catch (e) {
+   console.warn(e);
+  }
  }
  function smoothPath(P) {
   if (P.length < 3) return P.map(v => v.clone());
