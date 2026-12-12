@@ -34,7 +34,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Seg
 .stwrap{position:absolute;left:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 body.kiosk .stwrap{bottom:78px}body.walkmode .stwrap{display:none}
 #rtB{border:0;background:#1d4ed8;color:#fff;border-radius:999px;min-height:46px;padding:6px 16px;font:700 15px Overpass,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;margin-left:8px}
-#rtP{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#rtP{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:rtF .25s ease both}#rtP.out{animation:rtFo .22s ease both}
+@keyframes rtF{from{opacity:0}to{opacity:1}}@keyframes rtFo{to{opacity:0}}@keyframes rtIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}@keyframes rtUp{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}@keyframes rtPop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes rtDraw{to{stroke-dashoffset:0}}
+#rtP .rtc{animation:rtIn .38s cubic-bezier(.2,.9,.3,1.1) both}#rtP button{transition:transform .12s ease,box-shadow .15s ease,background .15s ease}#rtP button:active{transform:scale(.94)}#rtP .rtg button:hover,#rtP .rts button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+#rtP .rtg button,#rtP .rts button,#rtP .rty button{animation:rtUp .4s cubic-bezier(.2,.9,.3,1.2) both}#rtP .rts button:nth-child(2),#rtP .rty button:nth-child(2){animation-delay:.05s}#rtP .rts button:nth-child(3){animation-delay:.1s}#rtP .rts button:nth-child(4){animation-delay:.15s}#rtP .rts button:nth-child(5){animation-delay:.2s}
+#rtP .rts i{animation:rtPop .5s .15s cubic-bezier(.2,.9,.3,1.3) both}#rtP .rts button.pk i{animation:rtPop .35s both}#rtP .rts button.pk{border-color:currentColor;box-shadow:0 0 0 3px rgba(29,78,216,.35)}
+#rtP .rtck{width:96px;height:96px;margin:0 auto 10px;display:block}#rtP .rtck circle{fill:#16a34a;transform-origin:50% 50%;animation:rtPop .5s cubic-bezier(.2,.9,.3,1.3) both}#rtP .rtck path{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:rtDraw .45s .35s ease forwards}
+@media (prefers-reduced-motion:reduce){#rtP,#rtP *{animation:none!important;transition:none!important}}
 #rtP .rtc{background:var(--bg,#fff);color:var(--ink,#111);border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:22px 22px 16px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:Overpass,system-ui,sans-serif}
 #rtP h3{margin:0 0 8px;font-size:24px;line-height:1.25}#rtP p{margin:0 0 14px;font-size:17px;opacity:.85}
 #rtP .rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
@@ -3055,12 +3061,10 @@ foot{display:block}
    if (view !== "3d" || mode !== "hall") return;
    T.time += dt;
    if (!RM) for (const f of T.anim) f(dt, T.time);
-   if (T.shY != null && T.shY !== T.shT) {
-    const ny = T.shY + (T.shT - T.shY) * (RM ? 1 : Math.min(1, dt * 2.2));
-    T.shY = Math.abs(T.shT - ny) < .03 ? T.shT : ny;
-    T.SH.position.y = T.shY;
-    T.SH.visible = ext || T.shY < 29;
-    if (!T.walk) T.IN.visible = !ext && !f2 || ext && T.shY > .5;
+   if (T.cp != null && T.cp !== T.ct) {
+    const d = dt / 1.5;
+    T.cp = RM ? T.ct : T.ct > T.cp ? Math.min(T.ct, T.cp + d) : Math.max(T.ct, T.cp - d);
+    cutApply();
    }
    viewOff();
    if (T.walk) {
@@ -4483,13 +4487,51 @@ foot{display:block}
   });
   for (let i = n0; i < sc.children.length; i++) sc.children[i].userData.site = 1;
  }
+ function cutApply() {
+  if (!T || T.cp == null) return;
+  const cp = T.cp, io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, ob = x => {
+   const c1 = 1.70158, c3 = c1 + 1;
+   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }, s = io(cp);
+  T.SH.position.y = 24 * s * s;
+  T.SH.rotation.y = .2 * s;
+  T.SH.visible = cp < .995;
+  const op = 1 - Math.min(1, Math.max(0, (cp - .2) / .6));
+  if (op < 1 || T.shOp !== op) {
+   T.shOp = op;
+   T.SH.traverse(m => {
+    if (!(m.isMesh || m.isLine) || !m.material) return;
+    if (!m.userData.mc) {
+     m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone();
+     m.userData.mc = 1;
+    }
+    for (const mt of Array.isArray(m.material) ? m.material : [ m.material ]) {
+     if (mt.userData.o0 == null) {
+      mt.userData.o0 = mt.opacity;
+      mt.userData.t0 = mt.transparent;
+     }
+     mt.opacity = mt.userData.o0 * op;
+     const tr = mt.userData.t0 || op < .999;
+     if (mt.transparent !== tr) {
+      mt.transparent = tr;
+      mt.needsUpdate = true;
+     }
+    }
+   });
+  }
+  if (!T.walk) {
+   const g = cp <= .3 ? 0 : ob((cp - .3) / .7);
+   T.IN.position.y = -2.4 * (1 - g);
+   T.IN.visible = !ext && !f2 || ext && cp > .3;
+  }
+ }
  function upd3d() {
   if (!T) return;
   const p = T.pal;
-  T.shT = ext ? 0 : 30;
-  if (T.shY == null) T.shY = T.shT;
-  T.SH.visible = ext || T.shY < 29;
-  T.IN.visible = !ext && !f2 || ext && T.shY > .5;
+  T.ct = ext ? 0 : 1;
+  if (T.cp == null) T.cp = T.ct;
+  T.IN.visible = !ext && !f2;
+  cutApply();
   for (const m of T.SC.children) m.visible = m.userData.sky || !m.userData.site && !(f2 && !ext);
   if (T.EX) {
    T.EX.visible = !ext && (stack || f2);
@@ -6753,11 +6795,16 @@ foot{display:block}
  }
  function rtClose() {
   const p = $("rtP");
-  if (p) p.remove();
   document.body.classList.remove("rating");
+  if (!p || p.classList.contains("out")) return;
+  p.classList.add("out");
+  setTimeout(() => p.remove(), 230);
  }
  function rateOpen() {
-  rtClose();
+  {
+   const o = $("rtP");
+   if (o) o.remove();
+  }
   try {
    poke();
   } catch (e) {}
@@ -6786,7 +6833,7 @@ foot{display:block}
    ov.innerHTML = `<div class="rtc"><h3>Did this map help you find the office?</h3><div class="rty"><button data-h="1">Yes</button><button data-h="0">No</button></div><div class="rta"><button data-h="">Skip</button></div></div>`;
   };
   const done = () => {
-   ov.innerHTML = `<div class="rtc rtd"><h3>Thank you!</h3><p>Your feedback helps us serve you better.</p></div>`;
+   ov.innerHTML = `<div class="rtc rtd"><svg class="rtck" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44"/><path d="M28 50 l13 13 l27 -28"/></svg><h3>Thank you!</h3><p>Your feedback helps us serve you better.</p></div>`;
    setTimeout(() => {
     if (ov.isConnected) rtClose();
    }, 3500);
@@ -6816,7 +6863,8 @@ foot{display:block}
    }
    if (b.dataset.s) {
     st.s = +b.dataset.s;
-    step3();
+    b.classList.add("pk");
+    setTimeout(step3, 260);
     return;
    }
    if (b.hasAttribute("data-h")) {
