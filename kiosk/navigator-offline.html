@@ -33,6 +33,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Seg
 .mapwrap{position:relative}
 .stwrap{position:absolute;left:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 body.kiosk .stwrap{bottom:78px}body.walkmode .stwrap{display:none}
+#rtB{border:0;background:#1d4ed8;color:#fff;border-radius:999px;min-height:46px;padding:6px 16px;font:700 15px Overpass,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;margin-left:8px}
+#rtP{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#rtP .rtc{background:var(--bg,#fff);color:var(--ink,#111);border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:22px 22px 16px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:Overpass,system-ui,sans-serif}
+#rtP h3{margin:0 0 8px;font-size:24px;line-height:1.25}#rtP p{margin:0 0 14px;font-size:17px;opacity:.85}
+#rtP .rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+#rtP .rtg button{text-align:left;border:1.5px solid var(--rule,#ccc);background:var(--bg,#fff);color:inherit;border-radius:12px;padding:10px 12px;min-height:64px;cursor:pointer;font:inherit}
+#rtP .rtg b{display:block;font-size:16px}#rtP .rtg span{display:block;font-size:12px;opacity:.7;margin-top:2px}
+#rtP .rts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+#rtP .rts button{border:1.5px solid var(--rule,#ccc);background:var(--bg,#fff);color:inherit;border-radius:14px;padding:14px 6px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px}
+#rtP .rts i{font-style:normal;width:56px;height:56px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font:800 26px Overpass,system-ui,sans-serif}
+#rtP .rts span{font-size:14px;text-align:center;line-height:1.2}
+#rtP .rty{display:flex;gap:12px;margin-top:12px}#rtP .rty button{flex:1;min-height:72px;font:800 22px Overpass,system-ui,sans-serif;border-radius:14px;border:0;background:#1d4ed8;color:#fff;cursor:pointer}#rtP .rty button[data-h='0']{background:#475569}
+#rtP .rta{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}#rtP .rta button{border:1.5px solid var(--rule,#ccc);background:transparent;color:inherit;border-radius:999px;padding:8px 18px;min-height:44px;font:700 15px Overpass,system-ui,sans-serif;cursor:pointer}
+#rtP .rtd{text-align:center;padding:40px 22px}#rtP .rtd h3{font-size:34px}
+@media(max-width:620px){#rtP .rts{grid-template-columns:1fr}#rtP .rts button{flex-direction:row;min-height:64px;justify-content:flex-start;padding:8px 12px}#rtP .rts i{width:44px;height:44px;font-size:20px}}
 #stB{border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;min-height:46px;padding:6px 16px;font:700 15px Overpass,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
 body.fs #panel{display:none!important}
 .wgo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;gap:8px}.wgo[hidden]{display:none}
@@ -232,7 +247,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="rtB">Rate our service</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -3040,6 +3055,13 @@ foot{display:block}
    if (view !== "3d" || mode !== "hall") return;
    T.time += dt;
    if (!RM) for (const f of T.anim) f(dt, T.time);
+   if (T.shY != null && T.shY !== T.shT) {
+    const ny = T.shY + (T.shT - T.shY) * (RM ? 1 : Math.min(1, dt * 2.2));
+    T.shY = Math.abs(T.shT - ny) < .03 ? T.shT : ny;
+    T.SH.position.y = T.shY;
+    T.SH.visible = ext || T.shY < 29;
+    if (!T.walk) T.IN.visible = !ext && !f2 || ext && T.shY > .5;
+   }
    viewOff();
    if (T.walk) {
     walkFrame(dt);
@@ -3047,7 +3069,23 @@ foot{display:block}
     rend();
     return;
    }
-   if (!RM && !sel && ext && now - LASTIN > 2e4) T.gth += dt * .05;
+   if (!RM && !sel && (ext || stack) && now - LASTIN > 2e4) T.gth += dt * .05;
+   if (!sel && !T.walk && !$("rtP") && !document.body.classList.contains("dopen") && now - LASTIN > 3e4) {
+    T.attT = (T.attT || 0) + dt;
+    if (T.attT > (ext ? 14 : 10)) {
+     T.attT = 0;
+     if (ext) {
+      ext = false;
+      stack = true;
+      f2 = false;
+     } else {
+      ext = true;
+      stack = false;
+      f2 = false;
+     }
+     show();
+    }
+   } else T.attT = 0;
    const c = T.C, s = T, k = RM ? 1 : Math.min(1, dt * 2.6);
    s.r += (s.gr - s.r) * k;
    s.tgt.lerp(s.gt, k);
@@ -4448,8 +4486,10 @@ foot{display:block}
  function upd3d() {
   if (!T) return;
   const p = T.pal;
-  T.SH.visible = ext;
-  T.IN.visible = !ext && !f2;
+  T.shT = ext ? 0 : 30;
+  if (T.shY == null) T.shY = T.shT;
+  T.SH.visible = ext || T.shY < 29;
+  T.IN.visible = !ext && !f2 || ext && T.shY > .5;
   for (const m of T.SC.children) m.visible = m.userData.sky || !m.userData.site && !(f2 && !ext);
   if (T.EX) {
    T.EX.visible = !ext && (stack || f2);
@@ -5488,6 +5528,9 @@ foot{display:block}
     speaking = false;
    }
   } catch (e) {}
+  try {
+   rtClose();
+  } catch (e) {}
   if (T && T.walk) endWalk();
   sel = null;
   ext = true;
@@ -5692,7 +5735,7 @@ foot{display:block}
     DL = d;
    }, () => {});
   } catch (e) {}
-  let items = [], NW = {}, fl = 1, sel = null, selV = -1, showNav = true, snap = true, pickNav = false, dirty = false, undo = [], saved = null;
+  let rep = false, items = [], NW = {}, fl = 1, sel = null, selV = -1, showNav = true, snap = true, pickNav = false, dirty = false, undo = [], saved = null;
   function load(P) {
    P = P || {};
    items = [];
@@ -5815,7 +5858,7 @@ foot{display:block}
   saved = JSON.stringify(build());
   const ed = document.createElement("div");
   ed.id = "ed";
-  ed.innerHTML = `<div class="e-bar"><b>Floor plan editor</b>\n<button data-a="f1">Ground floor</button><button data-a="f2">2nd floor</button>\n<button data-a="nav">Hallway points</button><button data-a="snap">Snap</button><button data-a="undo">Undo</button>\n<button data-a="addO">+ Office</button><button data-a="addR">+ Room</button>\n<span class="e-sp"></span>\n<button data-a="imp">Import</button><button data-a="exp">Export</button><button data-a="reset">Reset all</button>\n<button data-a="save" class="e-pri">Save</button><button data-a="close">Close</button>\n<input type="file" accept=".json,application/json" hidden></div>\n<div class="e-main"><canvas></canvas><div class="e-side"></div></div>`;
+  ed.innerHTML = `<div class="e-bar"><b>Floor plan editor</b>\n<button data-a="f1">Ground floor</button><button data-a="f2">2nd floor</button>\n<button data-a="nav">Hallway points</button><button data-a="snap">Snap</button><button data-a="undo">Undo</button>\n<button data-a="addO">+ Office</button><button data-a="addR">+ Room</button><button data-a="rep">Ratings</button>\n<span class="e-sp"></span>\n<button data-a="imp">Import</button><button data-a="exp">Export</button><button data-a="reset">Reset all</button>\n<button data-a="save" class="e-pri">Save</button><button data-a="close">Close</button>\n<input type="file" accept=".json,application/json" hidden></div>\n<div class="e-main"><canvas></canvas><div class="e-side"></div></div>`;
   document.body.appendChild(ed);
   const cv = ed.querySelector("canvas"), cx = cv.getContext("2d"), side = ed.querySelector(".e-side"), fileIn = ed.querySelector("input[type=file]");
   const V = {
@@ -6097,8 +6140,36 @@ foot{display:block}
   function panel() {
    ed.querySelectorAll(".e-bar [data-a]").forEach(b => {
     const a = b.dataset.a;
-    b.classList.toggle("e-on", a === "f1" && fl === 1 || a === "f2" && fl === 2 || a === "nav" && showNav || a === "snap" && snap);
+    b.classList.toggle("e-on", a === "f1" && fl === 1 || a === "f2" && fl === 2 || a === "nav" && showNav || a === "snap" && snap || a === "rep" && rep && !sel);
    });
+   if (rep && !sel) {
+    const A = rtLoad(), G = {};
+    A.forEach(r => {
+     const g = G[r.o] = G[r.o] || {
+      n: 0,
+      s: 0,
+      y: 0,
+      h: 0
+     };
+     g.n++;
+     g.s += r.s || 0;
+     if (r.h != null) {
+      g.h++;
+      if (r.h) g.y++;
+     }
+    });
+    const nm = id => {
+     const it = items.find(x => x.id === id);
+     return it ? it.name || it.sh : id;
+    };
+    const rows = Object.keys(G).sort((a, b) => G[b].n - G[a].n);
+    const tot = A.length, av = tot ? A.reduce((t, r) => t + (r.s || 0), 0) / tot : 0;
+    side.innerHTML = `<h3>Client ratings</h3><div class="e-ty">${tot} response${tot === 1 ? "" : "s"} on this device${tot ? " · average " + av.toFixed(2) + " of 5" : ""}</div>` + (tot ? `<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:#64748b"><th style="padding:4px 2px">Office</th><th>Count</th><th>Avg</th><th>Map helped</th></tr>${rows.map(k => {
+     const g = G[k];
+     return `<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px 2px">${esc2(nm(k))}</td><td>${g.n}</td><td>${(g.s / g.n).toFixed(2)}</td><td>${g.h ? Math.round(100 * g.y / g.h) + "%" : "-"}</td></tr>`;
+    }).join("")}</table>` : `<p class="e-hint">No ratings yet. Visitors can rate an office with the <b>Rate our service</b> button on the map.</p>`) + `<div class="e-row" style="margin-top:14px"><button data-r="csv" ${tot ? "" : "disabled"}>Export CSV</button><button data-r="clr" class="e-del" ${tot ? "" : "disabled"}>Clear ratings</button></div><p class="e-hint">Scale: 5 Very satisfied, 4 Satisfied, 3 Neither, 2 Dissatisfied, 1 Very dissatisfied.</p>`;
+    return;
+   }
    if (!sel) {
     side.innerHTML = `<h3>How to edit</h3><ul class="e-hint">\n<li>Tap a room to select it.</li>\n<li>Drag the <b>blue squares</b> to move corners. Tap a <b>+</b> on a wall to add a corner.</li>\n<li>Drag the <b>orange dots</b> to move doors along the wall.</li>\n<li>Drag inside a selected room to move the whole room.</li>\n<li>Drag the <b>green dots</b> to adjust the hallway path.</li>\n<li>For an office, <b>purple dots</b> are extra path points from the hallway to its door, for example through another room.</li>\n<li>Scroll or pinch to zoom. Drag an empty area to pan.</li>\n<li>Press <b>Save</b>, then <b>Close</b> to see the changes in 3D.</li></ul>\n<p class="e-hint">Changes are saved on this device. Use <b>Export</b> to copy them to another device (for example the kiosk) and <b>Import</b> there.</p>`;
     return;
@@ -6113,6 +6184,51 @@ foot{display:block}
    h += `<div class="e-row" style="margin-top:16px">` + (it.k === "add" || it.k === "fxa" ? `<button data-b="del" class="e-del">Delete room</button>` : `<button data-b="hide">${it.hide ? "Show room" : "Hide room"}</button><button data-b="rst">Reset this room</button>`) + `</div>`;
    side.innerHTML = h;
   }
+  side.addEventListener("click", e => {
+   const b = e.target.closest("button[data-r]");
+   if (!b) return;
+   if (b.dataset.r === "csv") {
+    const A = rtLoad(), L = [ "date,office_id,office,score,map_helped" ];
+    const nm = id => {
+     const it = items.find(x => x.id === id);
+     return it ? it.name || it.sh || "" : "";
+    };
+    A.forEach(r => L.push([ new Date(r.t).toISOString(), r.o, '"' + String(nm(r.o)).replace(/"/g, '""') + '"', r.s, r.h == null ? "" : r.h ? "yes" : "no" ].join(",")));
+    const csv = L.join("\n"), fn = "dingalan-client-ratings.csv";
+    if (DL) DL.save({
+     filename: fn,
+     data: csv
+    }).then(() => toast("Exported " + fn), () => toast("Export was cancelled.")); else {
+     const u = URL.createObjectURL(new Blob([ csv ], {
+      type: "text/csv"
+     })), l = document.createElement("a");
+     l.href = u;
+     l.download = fn;
+     document.body.appendChild(l);
+     l.click();
+     l.remove();
+     setTimeout(() => URL.revokeObjectURL(u), 3e3);
+     toast("Exported " + fn);
+    }
+   } else if (b.dataset.r === "clr") {
+    if (!b.dataset.c) {
+     b.dataset.c = 1;
+     b.textContent = "Confirm clear";
+     setTimeout(() => {
+      if (b.isConnected) {
+       delete b.dataset.c;
+       b.textContent = "Clear ratings";
+      }
+     }, 4e3);
+     return;
+    }
+    try {
+     localStorage.removeItem("dnCSM");
+    } catch (er) {}
+    toast("Ratings cleared");
+    panel();
+   }
+  });
   side.addEventListener("focusin", e => {
    if (e.target.dataset.f) snapUndo();
   });
@@ -6243,7 +6359,12 @@ foot{display:block}
     showNav = !showNav;
    } else if (a === "snap") {
     snap = !snap;
-   } else if (a === "undo") doUndo(); else if (a === "addO") newRoom(true); else if (a === "addR") newRoom(false); else if (a === "save") {
+   } else if (a === "undo") doUndo(); else if (a === "addO") newRoom(true); else if (a === "addR") newRoom(false); else if (a === "rep") {
+    rep = !rep;
+    sel = null;
+    selV = -1;
+    pickNav = false;
+   } else if (a === "save") {
     const P = build();
     try {
      localStorage.setItem("dnPlan", JSON.stringify(P));
@@ -6614,6 +6735,108 @@ foot{display:block}
    });
    [ "pointerup", "pointerleave", "pointercancel" ].forEach(ev => sb.addEventListener(ev, () => clearTimeout(lp)));
   }
+ }
+ const RT_SC = [ [ 5, "Very satisfied", "#15803d" ], [ 4, "Satisfied", "#65a30d" ], [ 3, "Neither satisfied nor dissatisfied", "#ca8a04" ], [ 2, "Dissatisfied", "#ea580c" ], [ 1, "Very dissatisfied", "#b91c1c" ] ];
+ function rtLoad() {
+  try {
+   return JSON.parse(localStorage.getItem("dnCSM") || "[]") || [];
+  } catch (e) {
+   return [];
+  }
+ }
+ function rtSave(r) {
+  const a = rtLoad();
+  a.push(r);
+  try {
+   localStorage.setItem("dnCSM", JSON.stringify(a));
+  } catch (e) {}
+ }
+ function rtClose() {
+  const p = $("rtP");
+  if (p) p.remove();
+  document.body.classList.remove("rating");
+ }
+ function rateOpen() {
+  rtClose();
+  try {
+   poke();
+  } catch (e) {}
+  document.body.classList.add("rating");
+  const ov = document.createElement("div");
+  ov.id = "rtP";
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  document.body.appendChild(ov);
+  const st = {
+   o: sel && sel.t !== "ext" ? sel.id : null,
+   s: 0
+  };
+  const offs = O.filter(o => o.t === "office" && o.poly).sort((a, b) => (a.sh || a.name).localeCompare(b.sh || b.name));
+  const nm = id => {
+   const o = O.find(x => x.id === id);
+   return o ? o.name : "";
+  };
+  const step1 = () => {
+   ov.innerHTML = `<div class="rtc"><h3>Rate our service</h3><p>Which office did you visit?</p><div class="rtg">${offs.map(o => `<button data-o="${esc(o.id)}"><b>${esc(o.sh || o.name)}</b><span>${esc(o.name)}</span></button>`).join("")}</div><div class="rta"><button data-x>Cancel</button></div></div>`;
+  };
+  const step2 = () => {
+   ov.innerHTML = `<div class="rtc"><h3>How satisfied are you with the service of the ${esc(nm(st.o))}?</h3><div class="rts">${RT_SC.map(([v, l, c]) => `<button data-s="${v}"><i style="background:${c}">${v}</i><span>${l}</span></button>`).join("")}</div><div class="rta"><button data-b>Back</button><button data-x>Cancel</button></div></div>`;
+  };
+  const step3 = () => {
+   ov.innerHTML = `<div class="rtc"><h3>Did this map help you find the office?</h3><div class="rty"><button data-h="1">Yes</button><button data-h="0">No</button></div><div class="rta"><button data-h="">Skip</button></div></div>`;
+  };
+  const done = () => {
+   ov.innerHTML = `<div class="rtc rtd"><h3>Thank you!</h3><p>Your feedback helps us serve you better.</p></div>`;
+   setTimeout(() => {
+    if (ov.isConnected) rtClose();
+   }, 3500);
+  };
+  ov.addEventListener("click", e => {
+   try {
+    poke();
+   } catch (er) {}
+   const b = e.target.closest("button");
+   if (e.target === ov) {
+    rtClose();
+    return;
+   }
+   if (!b) return;
+   if (b.hasAttribute("data-x")) {
+    rtClose();
+    return;
+   }
+   if (b.hasAttribute("data-b")) {
+    step1();
+    return;
+   }
+   if (b.dataset.o) {
+    st.o = b.dataset.o;
+    step2();
+    return;
+   }
+   if (b.dataset.s) {
+    st.s = +b.dataset.s;
+    step3();
+    return;
+   }
+   if (b.hasAttribute("data-h")) {
+    rtSave({
+     t: Date.now(),
+     o: st.o,
+     s: st.s,
+     h: b.dataset.h === "" ? null : +b.dataset.h
+    });
+    done();
+   }
+  });
+  st.o ? step2() : step1();
+ }
+ {
+  const rb = $("rtB");
+  if (rb) rb.addEventListener("click", rateOpen);
+  addEventListener("keydown", e => {
+   if (e.key === "Escape" && $("rtP")) rtClose();
+  });
  }
  if (location.hash === "#edit") startEditor(); else if (view === "3d") (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   if (mode === "hall") init3d();
