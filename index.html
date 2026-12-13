@@ -3253,10 +3253,12 @@ foot{display:block}
    }
    if (t0 < 1) out.push(seg3(at(t0), b, 0, h, .2, col, g));
   }
-  const r = out.filter(Boolean);
+  const r = out.filter(Boolean), ws = g.userData.ws || (g.userData.ws = []);
   r.forEach(m => {
    m.userData.id = id;
    m.userData.wall = 1;
+   const p = m.geometry.parameters;
+   ws.push([ p.width, p.height, m.position.x, m.position.y, m.position.z, m.rotation.y ]);
   });
   return r;
  }
@@ -6759,94 +6761,86 @@ foot{display:block}
  } catch (e) {}
  function glassApply() {
   if (!T || !T.IN) return;
-  const on = LAY.has("gl") && !T.walk, groups = [ T.IN ];
-  if (T.EX) groups.push(T.EX);
-  const k = "gm" + DARK;
-  if (!MC[k]) MC[k] = {
-   g: new THREE.MeshPhysicalMaterial({
-    color: DARK ? 8246268 : 12576511,
-    transparent: true,
-    opacity: DARK ? .14 : .18,
-    roughness: .04,
-    metalness: .1,
-    depthWrite: false,
-    side: THREE.DoubleSide
-   }),
-   f: new THREE.LineBasicMaterial({
-    color: DARK ? 10859720 : 6583435,
-    transparent: true,
-    opacity: DARK ? .5 : .6
-   }),
-   b: new THREE.MeshBasicMaterial({
-    color: 16777215,
-    transparent: true,
-    opacity: DARK ? .1 : .16,
-    depthWrite: false
-   })
-  };
-  const GM = MC[k];
-  const ws = [];
-  for (const G of groups) G.traverse(m => {
-   if (m.isMesh && m.userData.wall && m.geometry) ws.push(m);
-  });
-  for (const m of ws) {
-   const u = m.userData;
-   if (on) {
-    if (u.g0 && u.gk === k) continue;
-    if (u.g0) glassOff(m);
-    u.g0 = m.material;
-    u.gs = m.castShadow;
-    u.gk = k;
-    m.material = GM.g;
-    m.castShadow = false;
-    m.renderOrder = 2;
-    if (!m.geometry.parameters) {
-     const eg = new THREE.EdgesGeometry(m.geometry, 25), fr = new THREE.LineSegments(eg, GM.f);
-     fr.raycast = () => {};
-     fr.renderOrder = 3;
-     fr.userData.gx = 1;
-     m.add(fr);
-     continue;
+  const on = LAY.has("gl") && !T.walk, k = "gm" + DARK, gs = [];
+  [ T.IN, T.EX ].forEach(G => G && G.traverse(o => {
+   if (o.userData.ws) gs.push(o);
+  }));
+  for (const g of gs) {
+   const u = g.userData;
+   if (u.gx && (!on || u.gk !== k)) {
+    for (const m of u.gx) {
+     g.remove(m);
+     m.geometry.dispose();
     }
-    const p = m.geometry.parameters, L = p.width, H = p.height, D = p.depth, x0 = -L / 2, x1 = L / 2, y0 = -H / 2, y1 = H / 2, v = [];
-    for (const z of [ -D / 2, D / 2 ]) {
-     v.push(x0, y0, z, x1, y0, z, x0, y1, z, x1, y1, z, x0, y0, z, x0, y1, z, x1, y0, z, x1, y1, z);
-     const n = Math.max(0, Math.round(L / 2.4) - 1);
-     for (let q = 1; q <= n; q++) {
-      const x = x0 + L * q / (n + 1);
-      v.push(x, y0, z, x, y1, z);
-     }
+    u.gx = null;
+    g.children.forEach(m => {
+     if (m.userData.wall) m.visible = true;
+    });
+   }
+   if (!on || u.gx) continue;
+   if (!MC[k]) MC[k] = {
+    g: new THREE.MeshStandardMaterial({
+     color: DARK ? 10470620 : 14214894,
+     transparent: true,
+     opacity: DARK ? .16 : .2,
+     roughness: .08,
+     metalness: .25,
+     depthWrite: false,
+     side: THREE.DoubleSide
+    }),
+    f: new THREE.MeshStandardMaterial({
+     color: DARK ? 9148328 : 6253434,
+     roughness: .45,
+     metalness: .5
+    })
+   };
+   const GM = MC[k], P = [], F = [], M = new THREE.Matrix4, Q = new THREE.Quaternion, Y = new THREE.Vector3(0, 1, 0), put = (arr, w, h, d, lx, ly, ws) => {
+    const b = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    Q.setFromAxisAngle(Y, ws[5]);
+    const o = new THREE.Vector3(lx, ly, 0).applyQuaternion(Q);
+    M.compose(new THREE.Vector3(ws[2] + o.x, ws[3] + o.y, ws[4] + o.z), Q, new THREE.Vector3(1, 1, 1));
+    b.applyMatrix4(M);
+    arr.push(b);
+   };
+   for (const w of u.ws) {
+    const [L, H] = w, h2 = H / 2, l2 = L / 2;
+    if (L < .08) continue;
+    put(P, L, H, .025, 0, 0, w);
+    put(F, L, .07, .09, 0, -h2 + .035, w);
+    put(F, L, .05, .07, 0, h2 - .025, w);
+    put(F, .05, H, .07, -l2 + .025, 0, w);
+    put(F, .05, H, .07, l2 - .025, 0, w);
+    const n = Math.max(0, Math.round(L / 1.1) - 1);
+    for (let q = 1; q <= n; q++) put(F, .032, H, .05, -l2 + L * q / (n + 1), 0, w);
+   }
+   const mg = a => {
+    let n = 0;
+    for (const q of a) n += q.attributes.position.count;
+    const p = new Float32Array(n * 3), no = new Float32Array(n * 3);
+    let o = 0;
+    for (const q of a) {
+     p.set(q.attributes.position.array, o * 3);
+     no.set(q.attributes.normal.array, o * 3);
+     o += q.attributes.position.count;
+     q.dispose();
     }
-    v.push(x0, y1, -D / 2, x0, y1, D / 2, x1, y1, -D / 2, x1, y1, D / 2);
-    const lg = new THREE.BufferGeometry;
-    lg.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-    const fr = new THREE.LineSegments(lg, GM.f);
-    fr.raycast = () => {};
-    fr.renderOrder = 3;
-    fr.userData.gx = 1;
-    m.add(fr);
-    if (H > 1.6 && y0 + 1.25 < y1) {
-     const bd = new THREE.Mesh(new THREE.BoxGeometry(L * .995, .28, D * 1.04), GM.b);
-     bd.position.y = y0 + 1.1;
-     bd.raycast = () => {};
-     bd.renderOrder = 2;
-     bd.userData.gx = 1;
-     m.add(bd);
-    }
-   } else if (u.g0) glassOff(m);
+    const G = new THREE.BufferGeometry;
+    G.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    G.setAttribute("normal", new THREE.BufferAttribute(no, 3));
+    return G;
+   };
+   const gl = new THREE.Mesh(mg(P), GM.g), fr = new THREE.Mesh(mg(F), GM.f);
+   gl.renderOrder = 2;
+   gl.raycast = fr.raycast = () => {};
+   fr.castShadow = true;
+   fr.receiveShadow = true;
+   g.children.forEach(m => {
+    if (m.userData.wall) m.visible = false;
+   });
+   g.add(gl, fr);
+   u.gx = [ gl, fr ];
+   u.gk = k;
   }
- }
- function glassOff(m) {
-  const u = m.userData;
-  for (const c of m.children.slice()) if (c.userData.gx) {
-   m.remove(c);
-   c.geometry.dispose();
-  }
-  m.material = u.g0;
-  m.castShadow = !!u.gs;
-  m.renderOrder = 0;
-  u.g0 = null;
-  u.gk = null;
  }
  function layApply() {
   if (!T || !T.IN) return;
