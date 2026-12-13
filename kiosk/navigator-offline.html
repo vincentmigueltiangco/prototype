@@ -4778,18 +4778,21 @@ foot{display:block}
   };
   const po = {
    polygonOffset: true,
-   polygonOffsetFactor: -2,
-   polygonOffsetUnits: -2,
+   polygonOffsetFactor: -4,
+   polygonOffsetUnits: -4,
    side: THREE.DoubleSide,
    toneMapped: false
   }, edge = new THREE.MeshBasicMaterial({
    color: DARK ? 725536 : 16777215,
    transparent: true,
-   opacity: DARK ? .55 : .95,
+   opacity: DARK ? .6 : 1,
    depthWrite: false,
    ...po
   }), core = new THREE.MeshBasicMaterial({
    color: C3(p.sel),
+   transparent: true,
+   opacity: 1,
+   depthWrite: false,
    ...po
   }), tx = arrowTex().clone();
   tx.needsUpdate = true;
@@ -4803,13 +4806,16 @@ foot{display:block}
   strip(w * 1.45, 0, 1, edge, 4);
   cap(P[0], w * .725, 0, edge, 4);
   cap(P[n - 1], w * .725, 0, edge, 4);
-  strip(w, .004, 1, core, 5);
-  cap(P[0], w / 2, .004, core, 5);
-  cap(P[n - 1], w / 2, .004, core, 5);
+  strip(w, .012, 1, core, 5);
+  cap(P[0], w / 2, .012, core, 5);
+  cap(P[n - 1], w / 2, .012, core, 5);
   if (D[n - 1] > w * 1.5) {
-   strip(w * .78, .008, w * 1.25, arr, 6);
+   const am = strip(w * .78, .024, w * 1.25, arr, 6);
    const f = dt => {
     tx.offset.x -= dt * 1.1;
+    const q = T.r / w, o = Math.max(0, Math.min(1, (85 - q) / 30));
+    arr.opacity = .95 * o;
+    am.visible = o > .02;
    };
    f.pin = 1;
    T.anim.push(f);
