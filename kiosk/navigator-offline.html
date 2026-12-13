@@ -247,7 +247,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="walk" aria-pressed="false">Walk</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="vs" aria-pressed="false">Visits</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="bphint" id="bpHint" hidden>Search for an office first, then press Walk.</div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="walk" aria-pressed="false">Walk</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="bphint" id="bpHint" hidden>Search for an office first, then press Walk.</div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -5306,13 +5306,6 @@ foot{display:block}
  function pick(id, fromHash) {
   const o = byId[id];
   if (!o) return;
-  if (!fromHash && o.t !== "ext") {
-   try {
-    const V = JSON.parse(localStorage.getItem("dnVis") || "{}") || {};
-    V[id] = (V[id] || 0) + 1;
-    localStorage.setItem("dnVis", JSON.stringify(V));
-   } catch (e) {}
-  }
   try {
    if (speaking) {
     speechSynthesis.cancel();
@@ -6765,11 +6758,10 @@ foot{display:block}
   $("tVal").textContent = hTxt(h);
   $("tSt").textContent = openAt(h) ? "Offices are open now (8:00 AM to 5:00 PM, Monday to Friday)." : "Offices are closed at this time. Office hours: 8:00 AM to 5:00 PM, Monday to Friday.";
  }
- function rampCol(k, cols) {
-  k = Math.max(0, Math.min(1, k));
-  const n = cols.length - 1, i = Math.min(n - 1, Math.floor(k * n));
-  return mixHex(cols[i], cols[i + 1], k * n - i);
- }
+ try {
+  localStorage.removeItem("dnVis");
+  localStorage.removeItem("dnCSM");
+ } catch (e) {}
  function layApply() {
   if (!T || !T.IN) return;
   for (const g of [ T.lay1, T.lay2 ]) if (g && g.parent) g.parent.remove(g);
@@ -6866,21 +6858,7 @@ foot{display:block}
    });
    for (const k in DGC) leg.push([ "#" + DGC[k][0].toString(16).padStart(6, "0"), DGC[k][1] ]);
   }
-  if (LAY.has("vs")) {
-   let V = {};
-   try {
-    V = JSON.parse(localStorage.getItem("dnVis") || "{}") || {};
-   } catch (e) {}
-   const mx = Math.max(0, ...Object.values(V));
-   offs.forEach(o => {
-    const n = V[o.id];
-    if (!n) return;
-    plate(o.poly, o.f || 1, rampCol(mx > 1 ? (n - 1) / (mx - 1) : 1, [ 3900150, 16436245, 15680580 ]), .65, n + (n === 1 ? " visit" : " visits"));
-   });
-   leg.push([ "#ef4444", "Most searched" ], [ "#3b82f6", "Least searched" ]);
-   if (!mx) leg.push([ "", "No searches on this device yet" ]);
-  }
-  if (TM.on && !LAY.has("dp") && !LAY.has("vs")) {
+  if (TM.on && !LAY.has("dp")) {
    const op = openAt(TM.h);
    offs.forEach(o => plate(o.poly, o.f || 1, op ? 2278750 : 6583435, op ? .28 : .5));
    leg.push([ op ? "#22c55e" : "#64748b", op ? "Open" : "Closed" ]);
@@ -6929,7 +6907,6 @@ foot{display:block}
      }
     } else {
      if (LAY.has(l)) LAY.delete(l); else {
-      if ([ "dp", "vs" ].includes(l)) [ "dp", "vs" ].forEach(x => LAY.delete(x));
       LAY.add(l);
      }
     }
