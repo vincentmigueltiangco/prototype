@@ -3665,6 +3665,11 @@ foot{display:block}
  function build3d() {
   if (!T) return;
   const p = pal(), g = T.IN, tall = !!T.tall;
+  [ T.IN, T.EX ].forEach(G => G && G.traverse(o => {
+   o.userData.ws = null;
+   o.userData.gx = null;
+   o.userData.gk = null;
+  }));
   T.lbls = [];
   GRAD4 = null;
   T.R.toneMapping = SK === "clay" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
