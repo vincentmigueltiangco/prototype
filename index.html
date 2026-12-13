@@ -247,7 +247,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="gl" aria-pressed="false">Glass walls</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -6754,8 +6754,40 @@ foot{display:block}
   localStorage.removeItem("dnVis");
   localStorage.removeItem("dnCSM");
  } catch (e) {}
+ function glassApply() {
+  if (!T || !T.IN) return;
+  const on = LAY.has("gl") && !T.walk, groups = [ T.IN ];
+  if (T.EX && T.EX.children[0]) groups.push(T.EX.children[0]);
+  const wm = new Set;
+  for (const G of groups) G.traverse(m => {
+   if (m.isMesh && m.userData.wall) wm.add(m.userData.g0 || m.material);
+  });
+  for (const G of groups) G.traverse(m => {
+   if (!m.isMesh) return;
+   const base = m.userData.g0 || m.material;
+   if (!wm.has(base)) return;
+   if (on) {
+    if (!m.userData.g0) {
+     m.userData.g0 = m.material;
+     const c = m.material.clone();
+     c.transparent = true;
+     c.opacity = .2;
+     c.depthWrite = false;
+     if (c.color) c.color.lerp(new THREE.Color(13625599), .55);
+     m.material = c;
+     m.renderOrder = 2;
+    }
+   } else if (m.userData.g0) {
+    m.material.dispose();
+    m.material = m.userData.g0;
+    m.userData.g0 = null;
+    m.renderOrder = 0;
+   }
+  });
+ }
  function layApply() {
   if (!T || !T.IN) return;
+  glassApply();
   for (const g of [ T.lay1, T.lay2 ]) if (g && g.parent) g.parent.remove(g);
   T.lay1 = new THREE.Group;
   T.lay2 = new THREE.Group;
