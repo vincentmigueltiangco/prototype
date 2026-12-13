@@ -247,7 +247,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="walk" aria-pressed="false">Walk</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="bphint" id="bpHint" hidden>Search for an office first, then press Walk.</div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -6860,7 +6860,7 @@ foot{display:block}
   timeApply();
  }
  {
-  const bp = $("bpF"), bt = $("bpT"), hint = $("bpHint");
+  const bp = $("bpF"), bt = $("bpT");
   bp.addEventListener("click", e => {
    const b = e.target.closest("[data-fl]");
    if (!b) return;
@@ -6882,13 +6882,7 @@ foot{display:block}
    try {
     poke();
    } catch (er) {}
-   if (b.dataset.v === "3d") $("v3").click(); else if (b.dataset.v === "plan") $("v2").click(); else if (b.dataset.v === "walk") {
-    if (sel && sel.t !== "ext") startWalk("fp"); else {
-     hint.hidden = false;
-     clearTimeout(hint._t);
-     hint._t = setTimeout(() => hint.hidden = true, 2800);
-    }
-   } else if (b.dataset.l) {
+   if (b.dataset.v === "3d") $("v3").click(); else if (b.dataset.v === "plan") $("v2").click(); else if (b.dataset.l) {
     const l = b.dataset.l;
     if (l === "tm") {
      TM.on = !TM.on;
