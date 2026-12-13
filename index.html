@@ -33,6 +33,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Seg
 .mapwrap{position:relative}
 .stwrap{position:absolute;left:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 body.kiosk .stwrap{bottom:78px}body.walkmode .stwrap{display:none}
+.bpanel{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1.5px solid var(--rule);border-radius:14px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.2)}.bpanel[hidden]{display:none}
+.bph{font:800 11px Overpass,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.65;text-align:center}
+.bpanel button{min-width:48px;min-height:46px;border-radius:10px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);font:800 17px Overpass,system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .12s}.bpanel button:active,.btop button:active{transform:scale(.94)}
+.bpanel button[aria-pressed=true]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.btop{position:absolute;right:12px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100% - 24px)}.btop[hidden]{display:none}
+.vsw,.lays{display:flex;gap:4px;background:var(--bg);border:1.5px solid var(--rule);border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.2);flex-wrap:wrap;justify-content:flex-end}
+.btop button{border:0;background:transparent;color:var(--ink);border-radius:999px;min-height:38px;padding:4px 13px;font:700 14px Overpass,system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .12s}
+.vsw button[aria-pressed=true]{background:#1d4ed8;color:#fff}.lays button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+.bphint{background:#0f172a;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px Overpass,system-ui,sans-serif}.bphint[hidden]{display:none}
+.tcard{background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);border-radius:14px;padding:10px 14px;width:260px;box-shadow:0 6px 18px rgba(0,0,0,.2);font-family:Overpass,system-ui,sans-serif}.tcard[hidden]{display:none}
+.tcard .tr{display:flex;justify-content:space-between;font-size:14px;font-weight:700}.tcard input{width:100%;accent-color:#f59e0b;margin:8px 0 4px}.tcard .tst{font-size:12px;opacity:.8;line-height:1.35}
+.lleg{background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);border-radius:12px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);font:600 13px Overpass,system-ui,sans-serif;display:flex;flex-direction:column;gap:4px}.lleg[hidden]{display:none}
+.lleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}.lleg .ln{opacity:.7;font-weight:500}
+body.walkmode .bpanel,body.walkmode .btop{display:none!important}
+@media(max-width:820px){.btop{top:64px}.btop button{min-height:34px;padding:3px 10px;font-size:13px}.bpanel{top:auto;bottom:140px;transform:none}}
 #rtB{border:0;background:#1d4ed8;color:#fff;border-radius:999px;min-height:46px;padding:6px 16px;font:700 15px Overpass,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;margin-left:8px}
 #rtP{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:rtF .25s ease both}#rtP.out{animation:rtFo .22s ease both}
 @keyframes rtF{from{opacity:0}to{opacity:1}}@keyframes rtFo{to{opacity:0}}@keyframes rtIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}@keyframes rtUp{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}@keyframes rtPop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes rtDraw{to{stroke-dashoffset:0}}
@@ -253,7 +268,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="rtB">Rate our service</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="walk" aria-pressed="false">Walk</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="rt" aria-pressed="false">Ratings</button><button data-l="vs" aria-pressed="false">Visits</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="bphint" id="bpHint" hidden>Search for an office first, then press Walk.</div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="rtB">Rate our service</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -1705,6 +1720,10 @@ foot{display:block}
   tOver();
   if (T) upd3d();
   tabs();
+  try {
+   bpSync();
+   if (T && T.IN && (LAY.size || TM.on) && (!T.lay1 || T.lay1.parent !== T.IN || T.EX && T.lay2.parent !== T.EX.children[0])) layApply();
+  } catch (e) {}
  }
  function toHall() {
   mode = "hall";
@@ -5300,6 +5319,13 @@ foot{display:block}
  function pick(id, fromHash) {
   const o = byId[id];
   if (!o) return;
+  if (!fromHash && o.t !== "ext") {
+   try {
+    const V = JSON.parse(localStorage.getItem("dnVis") || "{}") || {};
+    V[id] = (V[id] || 0) + 1;
+    localStorage.setItem("dnVis", JSON.stringify(V));
+   } catch (e) {}
+  }
   try {
    if (speaking) {
     speechSynthesis.cancel();
@@ -6878,6 +6904,273 @@ foot{display:block}
    if (e.key === "Escape" && $("rtP")) rtClose();
   });
  }
+ const LAY = new Set, TM = {
+  on: false,
+  h: 12
+ };
+ function bpSync() {
+  const bp = $("bpF"), bt = $("bpT");
+  if (!bp || !bt) return;
+  const on = mode === "hall" && !!window.THREE;
+  bp.hidden = bt.hidden = !on;
+  const tc = $("tCard"), lg = $("lLeg");
+  if (!on) {
+   tc.hidden = true;
+   lg.hidden = true;
+   return;
+  }
+  const fk = ext ? "" : stack ? "a" : f2 ? "2" : "1";
+  bp.querySelectorAll("[data-fl]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fl === fk));
+  bt.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "3d" && view === "3d" || b.dataset.v === "plan" && view !== "3d"));
+  bt.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === "tm" ? TM.on : LAY.has(b.dataset.l)));
+  tc.hidden = !TM.on;
+  bt.querySelector(".lays").style.display = view === "3d" ? "" : "none";
+  if (view !== "3d") {
+   tc.hidden = true;
+   lg.hidden = true;
+  }
+ }
+ function hTxt(h) {
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60), ap = hh >= 12 ? "PM" : "AM", h12 = hh % 12 || 12;
+  return h12 + ":" + String(mm).padStart(2, "0") + " " + ap;
+ }
+ function openAt(h) {
+  const d = (new Date).getDay();
+  return d > 0 && d < 6 && h >= 8 && h < 17;
+ }
+ function timeApply() {
+  if (!T || !T.pal) return;
+  const p = T.pal;
+  if (T.sunBall) T.sunBall.visible = false;
+  if (!TM.on) {
+   T.sun.position.set(-55, 85, 65);
+   T.sun.intensity = p.sunI;
+   T.sun.color.copy(C3(p.sun));
+   T.hemi.intensity = p.hemi;
+   return;
+  }
+  const h = TM.h, a = (h - 6) / 13 * Math.PI, el = Math.sin(a), day = Math.max(0, Math.min(1, el * 1.7)), warm = 1 - Math.min(1, el * 2.4);
+  T.sun.position.set(Math.cos(a) * -110, Math.max(10, el * 95), 45);
+  T.sun.intensity = p.sunI * (.12 + .88 * day);
+  T.hemi.intensity = p.hemi * (.3 + .7 * day);
+  T.sun.color.copy(C3(p.sun)).lerp(new THREE.Color(16742958), warm * .75);
+  if (!T.sunBall) {
+   T.sunBall = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), new THREE.MeshBasicMaterial({
+    color: 16757575,
+    toneMapped: false
+   }));
+   T.S.add(T.sunBall);
+  }
+  T.sunBall.position.copy(T.sun.position).multiplyScalar(.85);
+  T.sunBall.material.color.set(el > .35 ? 16765803 : 16742958);
+  T.sunBall.visible = true;
+  $("tVal").textContent = hTxt(h);
+  $("tSt").textContent = openAt(h) ? "Offices are open now (8:00 AM to 5:00 PM, Monday to Friday)." : "Offices are closed at this time. Office hours: 8:00 AM to 5:00 PM, Monday to Friday.";
+ }
+ function rampCol(k, cols) {
+  k = Math.max(0, Math.min(1, k));
+  const n = cols.length - 1, i = Math.min(n - 1, Math.floor(k * n));
+  return mixHex(cols[i], cols[i + 1], k * n - i);
+ }
+ function layApply() {
+  if (!T || !T.IN) return;
+  for (const g of [ T.lay1, T.lay2 ]) if (g && g.parent) g.parent.remove(g);
+  T.lay1 = new THREE.Group;
+  T.lay2 = new THREE.Group;
+  T.IN.add(T.lay1);
+  const gi = T.EX && T.EX.children[0];
+  if (gi) gi.add(T.lay2);
+  const lg = $("lLeg");
+  let leg = [];
+  const pvq = q => new THREE.Vector2((q[0] - CX) / S, -(q[1] - CY) / S);
+  const vol = (poly, f, col) => {
+   const G = f === 2 ? T.lay2 : T.lay1;
+   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(pvq)), {
+    depth: 1.9,
+    bevelEnabled: false
+   }), new THREE.MeshBasicMaterial({
+    color: col,
+    transparent: true,
+    opacity: .28,
+    depthWrite: false
+   }));
+   m.rotation.x = -Math.PI / 2;
+   m.position.y = .05;
+   m.renderOrder = 5;
+   G.add(m);
+   const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({
+    color: col,
+    transparent: true,
+    opacity: .9
+   }));
+   e.rotation.x = -Math.PI / 2;
+   e.position.y = .05;
+   e.renderOrder = 6;
+   G.add(e);
+  };
+  const plate = (poly, f, col, op, lab, lc) => {
+   const G = f === 2 ? T.lay2 : T.lay1;
+   const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(poly.map(pvq))), new THREE.MeshBasicMaterial({
+    color: col,
+    transparent: true,
+    opacity: op,
+    depthWrite: false,
+    side: THREE.DoubleSide
+   }));
+   m.rotation.x = -Math.PI / 2;
+   m.position.y = .1;
+   m.renderOrder = 4;
+   G.add(m);
+   if (lab) {
+    const sp = label(lab, T.pal && T.pal.txt || "#0f172a", 1.1);
+    const v = V3(cent(poly), 0);
+    sp.position.set(v.x, 2.4, v.z);
+    sp.renderOrder = 6;
+    G.add(sp);
+   }
+  };
+  const offs = O.filter(o => o.poly && o.t !== "ext" && o.t !== "cr");
+  if (LAY.has("cr")) {
+   const isCR = t => /\bCR\b|toilet|comfort|restroom/i.test(t || "");
+   const cr = (P, f) => {
+    vol(P, f, 440020);
+    plate(P, f, 440020, .5, "Restroom");
+   };
+   FX.forEach(f => {
+    if (isCR(f.sh)) cr(f.poly, 1);
+   });
+   FX2.forEach(f => {
+    if (isCR(f.sh)) cr(f.poly, 2);
+   });
+   O.filter(o => o.poly && (o.t === "cr" || isCR(o.sh))).forEach(o => cr(o.poly, o.f || 1));
+   leg.push([ "#0891b2", "Restrooms (CR)" ]);
+  }
+  if (LAY.has("st")) {
+   [ RX(887, 980, 890, 945), RX(1084, 1177, 890, 945), RW("L", 5.5, 9.8, -3.45, -1.55), RW("R", 5.5, 9.8, -3.45, -1.55) ].forEach(P => {
+    vol(P, 1, 16347926);
+    plate(P, 1, 16347926, .5, "Stairs");
+   });
+   const e = N.E0;
+   if (e) {
+    const P = [];
+    for (let i = 0; i < 20; i++) {
+     const a = i / 20 * Math.PI * 2;
+     P.push([ e[0] + Math.cos(a) * 30, e[1] + Math.sin(a) * 30 ]);
+    }
+    plate(P, 1, 1483594, .6, "Main entrance", "#15803d");
+   }
+   leg.push([ "#ea580c", "Stairs" ], [ "#16a34a", "Main entrance" ]);
+  }
+  if (LAY.has("dp")) {
+   offs.forEach(o => {
+    const g = DGI[o.id];
+    if (g) plate(o.poly, o.f || 1, DGC[g][0], .55);
+   });
+   for (const k in DGC) leg.push([ "#" + DGC[k][0].toString(16).padStart(6, "0"), DGC[k][1] ]);
+  }
+  if (LAY.has("rt")) {
+   const A = rtLoad(), G = {};
+   A.forEach(r => {
+    const g = G[r.o] = G[r.o] || {
+     n: 0,
+     s: 0
+    };
+    g.n++;
+    g.s += r.s || 0;
+   });
+   let any = 0;
+   offs.forEach(o => {
+    const g = G[o.id];
+    if (!g) return;
+    any = 1;
+    const av = g.s / g.n;
+    plate(o.poly, o.f || 1, rampCol((av - 1) / 4, [ 14427686, 15381256, 1483594 ]), .65, av.toFixed(1) + " / 5 (" + g.n + ")");
+   });
+   leg.push([ "#16a34a", "5 Very satisfied" ], [ "#eab308", "3 Neither" ], [ "#dc2626", "1 Very dissatisfied" ]);
+   if (!any) leg.push([ "", "No ratings on this device yet" ]);
+  }
+  if (LAY.has("vs")) {
+   let V = {};
+   try {
+    V = JSON.parse(localStorage.getItem("dnVis") || "{}") || {};
+   } catch (e) {}
+   const mx = Math.max(0, ...Object.values(V));
+   offs.forEach(o => {
+    const n = V[o.id];
+    if (!n) return;
+    plate(o.poly, o.f || 1, rampCol(mx > 1 ? (n - 1) / (mx - 1) : 1, [ 3900150, 16436245, 15680580 ]), .65, n + (n === 1 ? " visit" : " visits"));
+   });
+   leg.push([ "#ef4444", "Most searched" ], [ "#3b82f6", "Least searched" ]);
+   if (!mx) leg.push([ "", "No searches on this device yet" ]);
+  }
+  if (TM.on && !LAY.has("dp") && !LAY.has("rt") && !LAY.has("vs")) {
+   const op = openAt(TM.h);
+   offs.forEach(o => plate(o.poly, o.f || 1, op ? 2278750 : 6583435, op ? .28 : .5));
+   leg.push([ op ? "#22c55e" : "#64748b", op ? "Open" : "Closed" ]);
+  }
+  lg.hidden = !leg.length || view !== "3d";
+  lg.innerHTML = leg.map(([c, t]) => c ? `<div><i style="background:${c}"></i>${esc(t)}</div>` : `<div class="ln">${esc(t)}</div>`).join("");
+  timeApply();
+ }
+ {
+  const bp = $("bpF"), bt = $("bpT"), hint = $("bpHint");
+  bp.addEventListener("click", e => {
+   const b = e.target.closest("[data-fl]");
+   if (!b) return;
+   if (view !== "3d") $("v3").click();
+   ({
+    1: "e0",
+    2: "e2",
+    a: "eS"
+   })[b.dataset.fl] && $({
+    1: "e0",
+    2: "e2",
+    a: "eS"
+   }[b.dataset.fl]).click();
+   bpSync();
+  });
+  bt.addEventListener("click", e => {
+   const b = e.target.closest("button");
+   if (!b) return;
+   try {
+    poke();
+   } catch (er) {}
+   if (b.dataset.v === "3d") $("v3").click(); else if (b.dataset.v === "plan") $("v2").click(); else if (b.dataset.v === "walk") {
+    if (sel && sel.t !== "ext") startWalk("fp"); else {
+     hint.hidden = false;
+     clearTimeout(hint._t);
+     hint._t = setTimeout(() => hint.hidden = true, 2800);
+    }
+   } else if (b.dataset.l) {
+    const l = b.dataset.l;
+    if (l === "tm") {
+     TM.on = !TM.on;
+     if (TM.on) {
+      const d = new Date;
+      TM.h = Math.max(6, Math.min(19, d.getHours() + d.getMinutes() / 60));
+      $("tSl").value = TM.h;
+     }
+    } else {
+     if (LAY.has(l)) LAY.delete(l); else {
+      if ([ "dp", "rt", "vs" ].includes(l)) [ "dp", "rt", "vs" ].forEach(x => LAY.delete(x));
+      LAY.add(l);
+     }
+    }
+    layApply();
+   }
+   bpSync();
+  });
+  $("tSl").addEventListener("input", e => {
+   TM.h = +e.target.value;
+   try {
+    poke();
+   } catch (er) {}
+   layApply();
+  });
+ }
+ try {
+  bpSync();
+ } catch (e) {}
  if (location.hash === "#edit") startEditor(); else if (view === "3d") (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   if (mode === "hall") init3d();
   show();
