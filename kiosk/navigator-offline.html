@@ -37,10 +37,10 @@ body.kiosk .stwrap{bottom:78px}body.walkmode .stwrap{display:none}
 .bph{font:800 11px Overpass,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.65;text-align:center}
 .bpanel button{min-width:48px;min-height:46px;border-radius:10px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);font:800 17px Overpass,system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .12s}.bpanel button:active,.btop button:active{transform:scale(.94)}
 .bpanel button[aria-pressed=true]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-.btop{position:absolute;right:12px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100% - 24px)}.btop[hidden]{display:none}
-.vsw,.lays{display:flex;gap:4px;background:var(--bg);border:1.5px solid var(--rule);border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.2);flex-wrap:wrap;justify-content:flex-end}
+.btop{position:absolute;right:12px;top:66px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100% - 24px)}.btop[hidden]{display:none}
+.lays{display:flex;gap:4px;background:var(--bg);border:1.5px solid var(--rule);border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.2);flex-wrap:wrap;justify-content:flex-end}
 .btop button{border:0;background:transparent;color:var(--ink);border-radius:999px;min-height:38px;padding:4px 13px;font:700 14px Overpass,system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .12s}
-.vsw button[aria-pressed=true]{background:#1d4ed8;color:#fff}.lays button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+.lays button[aria-pressed=true]{background:#1d4ed8;color:#fff}
 .bphint{background:#0f172a;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px Overpass,system-ui,sans-serif}.bphint[hidden]{display:none}
 .tcard{background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);border-radius:14px;padding:10px 14px;width:260px;box-shadow:0 6px 18px rgba(0,0,0,.2);font-family:Overpass,system-ui,sans-serif}.tcard[hidden]{display:none}
 .tcard .tr{display:flex;justify-content:space-between;font-size:14px;font-weight:700}.tcard input{width:100%;accent-color:#f59e0b;margin:8px 0 4px}.tcard .tst{font-size:12px;opacity:.8;line-height:1.35}
@@ -247,7 +247,7 @@ foot{display:block}
 
 <main class="band"><div class="inner wrap">
   <section aria-label="Building map">
-    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="vsw"><button data-v="3d" aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button></div><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="gl" aria-pressed="false">Glass walls</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
+    <div class="mapwrap"><div class="wgo" id="wGo" hidden><button id="wGo3" class="pri">Show the walk</button><button id="wGo1">1st person</button></div><div class="bpanel" id="bpF" hidden><div class="bph">Floor</div><button data-fl="2" aria-pressed="false">2</button><button data-fl="1" aria-pressed="false">G</button><button data-fl="a" aria-pressed="false">All</button></div><div class="btop" id="bpT" hidden><div class="lays"><button data-l="cr" aria-pressed="false">Restrooms</button><button data-l="st" aria-pressed="false">Stairs &amp; exits</button><button data-l="dp" aria-pressed="false">Departments</button><button data-l="gl" aria-pressed="false">Glass walls</button><button data-l="tm" aria-pressed="false">Time</button></div><div class="tcard" id="tCard" hidden><div class="tr"><span>Time</span><b id="tVal"></b></div><input id="tSl" type="range" min="6" max="19" step="0.25" aria-label="Time of day"><div class="tst" id="tSt"></div></div><div class="lleg" id="lLeg" hidden></div></div><div class="stwrap"><div class="stp" id="stP" hidden><h4>Map style</h4><div class="stg" id="stG"></div><div class="dleg" id="dLeg"></div></div><div class="strow"><button id="stB" aria-expanded="false" aria-controls="stP">Style</button><button id="fsF" class="fsf" aria-label="Full screen">Full screen</button></div><div class="fstip" id="fsTip" hidden>Press <b>F11</b> on the keyboard to go full screen. If you’re inside Claude, open this in its own tab first.</div></div><div class="fsearch">
       <div class="sbox">
         <input id="q" type="search" autocomplete="off" placeholder="e.g. cedula, RHU, market, senior ID…" aria-label="Search for a service or office" aria-controls="res">
         <ul id="res" class="res" role="listbox"></ul>
@@ -1690,7 +1690,7 @@ foot{display:block}
   $("v2").setAttribute("aria-pressed", !is3);
   $("mB").setAttribute("aria-pressed", isT);
   $("mM").setAttribute("aria-pressed", !isT);
-  $("vseg").classList.toggle("hide", isT);
+  $("vseg").classList.add("hide");
   $("town").classList.toggle("hide", !isT);
   $("mnote").textContent = isT ? "From OpenStreetMap" : "Ground floor, based on the DPWH plans";
   $("eseg").classList.add("hide");
@@ -6831,7 +6831,6 @@ foot{display:block}
   }
   const fk = ext ? "" : stack ? "a" : f2 ? "2" : "1";
   bp.querySelectorAll("[data-fl]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fl === fk));
-  bt.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "3d" && view === "3d" || b.dataset.v === "plan" && view !== "3d"));
   bt.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === "tm" ? TM.on : LAY.has(b.dataset.l)));
   tc.hidden = !TM.on;
   bt.querySelector(".lays").style.display = view === "3d" ? "" : "none";
@@ -7093,7 +7092,7 @@ foot{display:block}
    try {
     poke();
    } catch (er) {}
-   if (b.dataset.v === "3d") $("v3").click(); else if (b.dataset.v === "plan") $("v2").click(); else if (b.dataset.l) {
+   if (b.dataset.l) {
     const l = b.dataset.l;
     if (l === "tm") {
      TM.on = !TM.on;
